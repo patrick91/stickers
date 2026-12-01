@@ -1,14 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
 import { MATERIALS } from '../lib/catalog';
 import { Laptop } from './Laptop';
-import { ProjectSheets } from './ProjectSheets';
 
 const STICKERS = '/stickers';
 
 function shadowForTheme() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shadow-strength')) || 0.55;
+}
+
+const INSTALL = 'npm install @patrick91/stickers';
+
+function InstallCommand() {
+  const command = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(INSTALL);
+      setCopied(true);
+    } catch {
+      // No clipboard access: select the command so the browser's copy works.
+      if (command.current) window.getSelection()?.selectAllChildren(command.current);
+    }
+  }
+
+  return (
+    <div className="install">
+      <code><span className="prompt" aria-hidden="true">$</span><span ref={command}>{INSTALL}</span></code>
+      <button type="button" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy'}</button>
+    </div>
+  );
 }
 
 function Controls() {
@@ -48,20 +71,23 @@ export function Lab({ children }: { children: ReactNode }) {
     <StickerProvider persist="stickers-demo-1">
       <main className="page">
         <header className="hero">
-          <p className="eyebrow">@patrick91/stickers</p>
-          <h1>Stickers you can peel</h1>
-          <p className="lede">Peelable, draggable stickers for the web. Grab any sticker on the laptop below by an edge and pull, then stick it anywhere on the page.</p>
-          <Laptop />
-          <p className="note">On touch screens, hold a sticker briefly before dragging. Your browser remembers where you leave it.</p>
-          <Controls />
-          <div className="demo-links">
-            <a className="example-link" href="/lab/">Open the sticker lab</a>
-            <a className="example-link" href="#usage">Jump to the code examples</a>
+          <div className="hero-title">
+            <p className="eyebrow">@patrick91/stickers</p>
+            <h1>Stickers you <span>can peel</span></h1>
           </div>
+          <Laptop />
+          <p className="lede">Peelable, draggable stickers for the web. Grab any sticker on the laptop below by an edge and pull, then stick it anywhere on the page.</p>
+          <InstallCommand />
+          <div className="hero-actions">
+            <Controls />
+            <div className="demo-links">
+              <a className="example-link" href="/lab/">Open the sticker lab</a>
+              <a className="example-link" href="#usage">Jump to the code examples</a>
+            </div>
+          </div>
+          <p className="note">On touch screens, hold a sticker briefly before dragging. Your browser remembers where you leave it.</p>
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
         </header>
-
-        <ProjectSheets />
 
         <section className="split">
           <div className="copy">
@@ -82,7 +108,7 @@ export function Lab({ children }: { children: ReactNode }) {
           <ul className="materials" role="list">
             {MATERIALS.map((m) => (
               <li key={m.finish}>
-                <Sticker id={`mat-${m.finish}`} src={`${STICKERS}/strawberry.svg`} width={132} height={158} border={0} finish={m.finish} alt={`Strawberry GraphQL logo on ${m.name.toLowerCase()}`} style={{ width: 'clamp(100px, 13vw, 132px)' }} />
+                <Sticker id={`mat-${m.finish}`} src={`${STICKERS}/strawberry.svg`} width={92} height={110} border={0} finish={m.finish} alt={`Strawberry GraphQL logo on ${m.name.toLowerCase()}`} />
                 <span><b>{m.name}</b>{m.note}</span>
               </li>
             ))}

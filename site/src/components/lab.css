@@ -78,13 +78,15 @@ body::before {
   pointer-events: none;
 }
 .page {
+  --gutter: clamp(16px, 5vw, 3rem);
   position: relative;
   box-sizing: border-box;
   max-width: 58rem;
   margin-inline: auto;
-  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(3rem, 8vw, 6rem);
-  padding-left: max(clamp(16px, 5vw, 3rem), env(safe-area-inset-left, 0px));
-  padding-right: max(clamp(16px, 5vw, 3rem), env(safe-area-inset-right, 0px));
+  --page-top: clamp(2rem, 6vw, 4.5rem);
+  padding-block: var(--page-top) clamp(3rem, 8vw, 6rem);
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
   display: grid;
   gap: clamp(4rem, 11vw, 7.5rem);
 }
@@ -108,7 +110,54 @@ section { display: grid; gap: 1.5rem; }
   color: var(--ink-soft);
 }
 
-.hero { display: grid; gap: 1.4rem; justify-items: start; }
+/* The hero bleeds past the column, up to the size of a real lid seen at 1:1: a headline set
+   to the hero's width, the lid laid over its foot at a slight angle, and everything else
+   centred under it. */
+.hero {
+  --bleed: min(100vw - 2 * var(--gutter), 340mm);
+  --title-height: calc(0.74rem * 1.5 + 20px + var(--bleed) * 0.158 * 0.8 * 2);
+  width: var(--bleed);
+  margin-inline: calc((100% - var(--bleed)) / 2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+/* The eyebrow and headline are fixed where they first sit, behind the page, and the lid scrolls
+   up over them. Once the lid has covered them, they fade out so they don't show behind the text
+   that follows. Without scroll-driven animations they scroll away under the lid instead. They
+   leave the flow either way, so the lid's top margin leaves room for them. */
+.hero { timeline-scope: --lid; }
+.hero-title {
+  position: absolute;
+  z-index: -1;
+  top: var(--page-top);
+  left: 50%;
+  translate: -50%;
+  width: var(--bleed);
+  display: grid;
+  gap: 20px;
+  text-align: start;
+}
+.hero h1 {
+  max-width: none;
+  font-size: calc(var(--bleed) * 0.158);
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.hero h1 span { display: block; padding-left: 0.04em; }
+@supports (animation-timeline: view()) {
+  .hero .laptop { view-timeline: --lid; }
+  .hero-title {
+    position: fixed;
+    animation: title-under-lid linear both;
+    animation-timeline: --lid;
+    /* From when the lid's top reaches the top of the window, i.e. it has covered the title. */
+    animation-range: cover calc(100vh - 20px) cover calc(100vh + 20px);
+  }
+}
+@keyframes title-under-lid { to { opacity: 0; visibility: hidden; } }
 /* A closed laptop seen from above. data-laptop on <html> (set in Site.astro) picks the model;
    the default is the MacBook. Each lid uses its maker's published footprint, and a corner radius
    and logo placement measured from the maker's own drawings or images:
@@ -119,7 +168,7 @@ section { display: grid; gap: 1.5rem; }
    - Surface Laptop 13.8" (8th Edition): 301 x 220 mm (Microsoft specs). Corners R10.9 mm (Microsoft
      Store top-down image). No straight-on lid image exists, so the logo size is an estimate.
    Radii are written as % of width / % of height so they scale with the lid. */
-.laptop { justify-self: stretch; width: 100%; max-width: 900px; margin-block: 1rem; }
+.laptop { justify-self: stretch; margin-top: calc(var(--title-height) - var(--bleed) * 0.035); position: relative; rotate: -2.2deg; transform-origin: 50% 0; }
 .lid {
   position: relative;
   aspect-ratio: 304.1 / 215;
@@ -143,8 +192,38 @@ section { display: grid; gap: 1.5rem; }
 :root[data-laptop="framework"] .lid-logo { top: 50%; width: 15.3%; aspect-ratio: 33.93 / 32.81; background: var(--framework-logo); mask-image: url("/laptops/framework.svg"); }
 :root[data-laptop="surface"] .lid { aspect-ratio: 301 / 220; border-radius: 3.62% / 4.95%; background: var(--surface-lid); }
 :root[data-laptop="surface"] .lid-logo { top: 50%; width: 6.4%; aspect-ratio: 1; background: var(--surface-logo); mask-image: url("/laptops/windows.svg"); }
-.lede { font-size: clamp(1.1rem, 1rem + 0.7vw, 1.4rem); line-height: 1.45; max-width: 34ch; text-wrap: pretty; }
-.note { color: var(--ink-soft); font-size: 0.92rem; max-width: 44ch; }
+.lede { margin-top: 72px; font-size: clamp(1.1rem, 0.9rem + 1vw, 1.6rem); line-height: 1.4; max-width: 38ch; text-wrap: pretty; }
+.note { margin-top: 28px; color: var(--ink-soft); font-size: 0.92rem; }
+.install {
+  margin-top: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+.install code { min-width: 0; overflow-x: auto; font: 400 0.84rem/1.65 var(--font-mono); white-space: nowrap; }
+.install .prompt { color: #a1aaba; margin-right: 10px; user-select: none; }
+/* The dark theme's chip, since the install line is dark in both themes. */
+.install button {
+  appearance: none;
+  border: 1px solid rgba(238, 240, 243, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: 500 0.85rem/1 var(--font-body);
+  padding: 0 1.05em;
+  height: 36px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.install button:hover { border-color: #a0a7b2; }
+.hero-actions { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 28px; }
+.hero-actions .demo-links { justify-content: center; }
 
 .split { grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; }
 .copy { display: grid; gap: 1rem; min-width: 0; }
@@ -157,35 +236,25 @@ section { display: grid; gap: 1.5rem; }
 
 .aside { color: var(--ink-soft); max-width: 56ch; }
 .aside code { font: 500 0.9em var(--font-mono); color: var(--ink); }
-.project-sheet {
-  list-style: none;
-  padding: 0;
-  margin-top: 0.75rem;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(2rem, 5vw, 3rem) 1rem;
-}
-.project-sheet li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  justify-items: center;
-  gap: 0.9rem;
-  min-width: 0;
-  text-align: center;
-  font-weight: 600;
-}
-
-.materials { list-style: none; padding: 0; margin-top: 1rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3rem 1.5rem; }
-.materials li { display: grid; gap: 1.3rem; justify-items: center; align-content: start; text-align: center; min-width: 0; }
-.materials span { max-width: 20ch; }
+.materials { list-style: none; padding: 0; margin-top: 2rem; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2.5rem 1rem; }
+.materials li { display: grid; gap: 1rem; justify-items: center; align-content: start; text-align: center; min-width: 0; }
+.materials span { max-width: 16ch; font-size: 0.68rem; }
 .materials b { display: block; color: var(--ink); font-weight: 500; }
 
-.examples { display: grid; grid-template-columns: minmax(0, 1fr); }
-.examples details { min-width: 0; border-top: 1px solid var(--line); }
-.examples details:last-child { border-bottom: 1px solid var(--line); }
-.examples summary { padding: 0.85rem 0; cursor: pointer; font-weight: 600; }
-.examples details[open] .code { margin-bottom: 1rem; }
+.examples { list-style: none; padding: 0; margin-top: 0.5rem; display: grid; }
+.examples li { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 1rem 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.examples li + li { margin-top: 24px; }
+.examples h3 {
+  margin: 0;
+  padding-top: 1.38rem;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 14px;
+  font: 500 0.74rem/1.5 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 
 .code {
   min-width: 0;
@@ -227,16 +296,17 @@ section { display: grid; gap: 1.5rem; }
   cursor: pointer;
 }
 .controls button:hover { border-color: var(--ink-soft); }
-:is(.controls button, .foot-credit a, .example-link, .examples summary, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.controls button, .install button, .foot-credit a, .example-link, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .controls button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
 .controls button:disabled { opacity: 0.5; cursor: default; }
 
+@media (max-width: 900px) {
+  .materials { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 720px) {
   .split { grid-template-columns: minmax(0, 1fr); }
   .pile { min-height: 23rem; max-width: 22rem; }
-  .materials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .project-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 470px) {
-  .project-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .materials { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .examples li { grid-template-columns: minmax(0, 1fr); }
+  .examples h3 { padding-top: 0; grid-auto-flow: column; align-items: center; }
 }

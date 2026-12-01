@@ -16,7 +16,10 @@ type LidSticker = {
   fillHoles?: boolean;
 };
 
-const LID_WIDTH = 900; // matches .laptop max-width in lab.css
+const LID_WIDTH = 1285; // matches the .hero max width (340mm) in lab.css
+// The lid is tilted by .hero .laptop in lab.css. The canvas draws stickers upright, so they
+// take the tilt as part of their own rotation.
+const LID_TILT = -2.2;
 const S = '/stickers';
 const P = '/stickers/projects';
 
@@ -47,10 +50,11 @@ export function Laptop() {
           see data-laptop in Site.astro. The middle is left clear for its logo. */}
       <div className="lid" role="group" aria-label="A laptop lid covered in stickers">
         <span className="lid-logo" aria-hidden="true" />
-        {STICKERS.map(({ at: [left, top, size], width, height, ...s }) => (
+        {STICKERS.map(({ at: [left, top, size], width, height, rotate, ...s }) => (
           <Sticker
             key={s.id}
             {...s}
+            rotate={rotate + LID_TILT}
             // Texture size in CSS pixels at the lid's widest; the box itself scales with the lid.
             width={Math.round(size * LID_WIDTH / 100)}
             height={Math.round(size * LID_WIDTH / 100 * height / width)}

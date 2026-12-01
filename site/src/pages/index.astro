@@ -1,10 +1,13 @@
 ---
 import { Lab } from '../components/Lab';
+import { Usage } from '../components/Usage';
 import Site from '../layouts/Site.astro';
 
 const description = 'Peelable stickers for plain JavaScript, Web Components, React, and Svelte. Try 30 project logos and 14 finishes.';
 ---
 
 <Site title="Peelable Stickers" description={description}>
-  <Lab client:load />
+  <Lab client:load>
+    <Usage />
+  </Lab>
 </Site>

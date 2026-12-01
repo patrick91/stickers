@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
 import { MATERIALS } from '../lib/catalog';
 import { ProjectSheets } from './ProjectSheets';
-import { Usage } from './Usage';
 
 const STICKERS = '/stickers';
 
@@ -42,7 +42,7 @@ function Controls() {
   );
 }
 
-export function Lab() {
+export function Lab({ children }: { children: ReactNode }) {
   return (
     <StickerProvider persist="stickers-demo-1">
       <main className="page">
@@ -90,7 +90,7 @@ export function Lab() {
           </ul>
         </section>
 
-        <Usage />
+        {children}
 
         <footer className="foot">
           <div className="foot-stickers">

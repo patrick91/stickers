@@ -143,6 +143,15 @@ section { display: grid; gap: 1.5rem; }
   overflow-x: auto;
   tab-size: 2;
 }
+.code code { font: inherit; }
+.code .token:is(.comment, .prolog) { color: #a1aaba; }
+.code .token:is(.keyword, .atrule) { color: #ff9baf; }
+.code .token:is(.string, .attr-value) { color: #ade0b2; }
+.code .token:is(.number, .boolean, .constant) { color: #ffc88c; }
+.code .token.tag { color: #83dce1; }
+.code .token:is(.attr-name, .property) { color: #c6b4ff; }
+.code .token:is(.function, .class-name) { color: #9cd7ff; }
+.code .token:is(.punctuation, .operator) { color: #acb6c7; }
 
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; border-top: 1px solid var(--line); padding-top: 2.5rem; }
 .foot-stickers { display: flex; align-items: center; gap: 1.6rem; }

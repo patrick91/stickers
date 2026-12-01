@@ -134,7 +134,6 @@
 .wb-formats :checked + span { border-color: var(--line); background: var(--chip); color: var(--ink); }
 .wb-formats label:hover span { color: var(--ink); }
 .wb-export .code { border-radius: 0.9rem; }
-.wb-export code { font: inherit; }
 .wb-code-note a { color: var(--ink); text-underline-offset: 0.2em; }
 .wb-page :is(a, button, select, input, summary, .code):focus-visible,
 .wb-formats input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -1,5 +1,9 @@
-const EXAMPLES = [
+import { CodeBlock } from './CodeBlock';
+import type { Format } from '../lib/sticker-code';
+
+const EXAMPLES: { format: Format; name: string; code: string }[] = [
   {
+    format: 'react',
     name: 'React',
     code: `import { StickerProvider, Sticker } from '@patrick91/stickers/react';
 
@@ -18,6 +22,7 @@ export function Page() {
 }`,
   },
   {
+    format: 'svelte',
     name: 'Svelte',
     code: `<script>
   import { StickerProvider, Sticker } from '@patrick91/stickers/svelte';
@@ -34,6 +39,7 @@ export function Page() {
 </StickerProvider>`,
   },
   {
+    format: 'elements',
     name: 'Web Components',
     code: `<script type="module">
   import { defineStickerElements } from '@patrick91/stickers/web-components';
@@ -47,6 +53,7 @@ export function Page() {
 </peel-sticker-provider>`,
   },
   {
+    format: 'js',
     name: 'Plain JavaScript',
     code: `<img id="planet" src="/stickers/planet.png" width="150" alt="Ringed planet">
 
@@ -72,10 +79,10 @@ export function Usage() {
       <h2>Use stickers in your project</h2>
       <p className="aside">All four examples use the same engine. Use a bundler or import map to resolve the package imports. The package isn’t published yet.</p>
       <div className="examples">
-        {EXAMPLES.map(({ name, code }, index) => (
-          <details key={name} open={index === 0}>
+        {EXAMPLES.map(({ format, name, code }, index) => (
+          <details key={format} open={index === 0}>
             <summary>{name}</summary>
-            <pre className="code" tabIndex={0}><code>{code}</code></pre>
+            <CodeBlock format={format} code={code} label={`${name} example`} />
           </details>
         ))}
       </div>

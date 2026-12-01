@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { CodeBlock } from '../CodeBlock';
 import { FORMATS, stickerCode } from '../../lib/sticker-code';
 import type { Format } from '../../lib/sticker-code';
 import type { PeelOptions, PreviewProps } from '../../lib/playground';
@@ -42,7 +43,7 @@ export function Export({ sticker, settings }: { sticker: PreviewProps; settings:
           </label>
         ))}
       </fieldset>
-      <pre className="code" tabIndex={0} aria-label="Generated sticker code"><code ref={codeElement}>{code}</code></pre>
+      <CodeBlock format={format} code={code} label="Generated sticker code" codeRef={codeElement} />
       <p className={status === 'selected' ? 'wb-copy-hint' : 'wb-sr-only'} role="status">
         {status === 'copied' ? 'Code copied to the clipboard.' : status === 'selected' ? 'Code selected. Use your browser’s copy command.' : ''}
       </p>

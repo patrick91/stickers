@@ -3,7 +3,8 @@ import test from 'node:test';
 import ts from 'typescript';
 import { compile } from 'svelte/compiler';
 import { DEFAULT_SETTINGS, stickerProps } from '../site/src/lib/playground.ts';
-import { stickerCode } from '../site/src/lib/sticker-code.ts';
+import { FORMATS, stickerCode } from '../site/src/lib/sticker-code.ts';
+import { highlightCode } from '../site/src/lib/highlight.ts';
 
 const settings = {
   ...DEFAULT_SETTINGS,
@@ -51,4 +52,23 @@ test('HTML exports spell adapter options correctly and omit inactive boolean att
   const js = stickerCode('js', props, settings);
   assert.match(js, /createStickerEngine\(\{ shadow: 0, residue: 0\.25, hoverPeel: false \}/);
   assert.match(js, /rotation: -12,[\s\S]*border: 0,[\s\S]*fillHoles: true/);
+});
+
+test('highlighting preserves the exact source and colors imports in each format', () => {
+  function plainText(node) {
+    return node.type === 'text' ? node.value : node.children.map(plainText).join('');
+  }
+
+  function hasImportKeyword(node) {
+    if (node.type === 'text') return false;
+    return (node.properties?.className?.includes('keyword') && plainText(node) === 'import')
+      || node.children.some(hasImportKeyword);
+  }
+
+  for (const { id } of FORMATS) {
+    const code = stickerCode(id, stickerProps(settings), settings);
+    const tree = highlightCode(code, id);
+    assert.equal(plainText(tree), code, id);
+    assert.ok(hasImportKeyword(tree), `${id} colors the import keyword`);
+  }
 });

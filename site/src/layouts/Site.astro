@@ -21,6 +21,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/stickers/strawberry.svg" type="image/svg+xml" />
     <title>{title}</title>
+    <script is:inline>
+      // Pick the laptop on the home page before it paints: a MacBook on macOS and iOS,
+      // a Framework on Linux and Android, a Surface on Windows. ?laptop= overrides it.
+      (() => {
+        const forced = new URLSearchParams(location.search).get('laptop');
+        const os = `${navigator.userAgentData?.platform ?? navigator.platform} ${navigator.userAgent}`;
+        document.documentElement.dataset.laptop = ['mac', 'framework', 'surface'].includes(forced) ? forced
+          : /Windows|Win32|Win64/.test(os) ? 'surface'
+          : /Linux|X11|CrOS|Android/i.test(os) ? 'framework'
+          : 'mac';
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />

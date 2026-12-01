@@ -15,6 +15,13 @@
   --focus: #2456e6;
   --grain: 0.5;
   --shadow-strength: 0.55;
+  --mac-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.35), transparent 70%), linear-gradient(160deg, #eceef0, #d3d6da 55%, #c4c8cd);
+  --mac-logo: linear-gradient(135deg, #9a9ea4, #eceef0 45%, #a0a4aa);
+  --framework-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.25), transparent 70%), linear-gradient(160deg, #e2e4e7, #ccd0d4 55%, #bfc3c8);
+  --surface-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.3), transparent 70%), linear-gradient(160deg, #ebeae7, #d6d4d0 55%, #c8c6c1);
+  --surface-logo: linear-gradient(135deg, #a3a29f, #f1f0ee 45%, #9b9a97);
+  --framework-logo: #2a2b2e;
+  --lid-rim: rgba(255, 255, 255, 0.5);
   --font-display: "Archivo Black", "Arial Black", Impact, sans-serif;
   --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -26,6 +33,13 @@
     --chip: rgba(255, 255, 255, 0.06); --chip-on: #eef0f3; --chip-on-ink: #17191e;
     --code-bg: #121316; --code-ink: #dfe2e7;
     --focus: #8fb0ff; --grain: 0.35; --shadow-strength: 0.8;
+    --mac-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.08), transparent 70%), linear-gradient(160deg, #5c5f64, #46494e 55%, #3b3e43);
+    --mac-logo: linear-gradient(135deg, #2e3034, #868a91 45%, #36383c);
+    --surface-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.06), transparent 70%), linear-gradient(160deg, #343538, #242527 55%, #1c1d1f);
+    --surface-logo: linear-gradient(135deg, #3a3b3e, #8e8f93 45%, #2f3032);
+    --framework-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.06), transparent 70%), linear-gradient(160deg, #3a3b3f, #2a2b2e 55%, #222326);
+    --framework-logo: linear-gradient(135deg, #4a4c51, #8a8d93 45%, #45474b);
+    --lid-rim: rgba(255, 255, 255, 0.05);
     color-scheme: dark;
   }
 }
@@ -35,6 +49,13 @@
   --chip: rgba(255, 255, 255, 0.06); --chip-on: #eef0f3; --chip-on-ink: #17191e;
   --code-bg: #121316; --code-ink: #dfe2e7;
   --focus: #8fb0ff; --grain: 0.35; --shadow-strength: 0.8;
+  --mac-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.08), transparent 70%), linear-gradient(160deg, #5c5f64, #46494e 55%, #3b3e43);
+  --mac-logo: linear-gradient(135deg, #2e3034, #868a91 45%, #36383c);
+  --surface-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.06), transparent 70%), linear-gradient(160deg, #343538, #242527 55%, #1c1d1f);
+  --surface-logo: linear-gradient(135deg, #3a3b3e, #8e8f93 45%, #2f3032);
+  --framework-lid: radial-gradient(60% 50% at 50% 48%, rgba(255, 255, 255, 0.06), transparent 70%), linear-gradient(160deg, #3a3b3f, #2a2b2e 55%, #222326);
+  --framework-logo: linear-gradient(135deg, #4a4c51, #8a8d93 45%, #45474b);
+  --lid-rim: rgba(255, 255, 255, 0.05);
   color-scheme: dark;
 }
 
@@ -88,7 +109,40 @@ section { display: grid; gap: 1.5rem; }
 }
 
 .hero { display: grid; gap: 1.4rem; justify-items: start; }
-.hero-mark { min-width: 0; font-size: 0; padding-block: 1rem; }
+/* A closed laptop seen from above. data-laptop on <html> (set in Site.astro) picks the model;
+   the default is the MacBook. Each lid uses its maker's published footprint, and a corner radius
+   and logo placement measured from the maker's own drawings or images:
+   - MacBook Air 13" (M5, same chassis as M4): 304.1 x 215 mm (apple.com specs). Corners R10 mm,
+     logo 10.7% of the width, centred 48.4% down (Apple Newsroom top view of the M4 MacBook Air).
+   - Framework Laptop 13 Pro: 296.63 x 228.98 mm (frame.work specs). Corners R7 mm, gear logo
+     45.3 mm across, centred (lid part POC_13_LCD_COVER_AL in Framework's published 13 Pro CAD).
+   - Surface Laptop 13.8" (8th Edition): 301 x 220 mm (Microsoft specs). Corners R10.9 mm (Microsoft
+     Store top-down image). No straight-on lid image exists, so the logo size is an estimate.
+   Radii are written as % of width / % of height so they scale with the lid. */
+.laptop { justify-self: stretch; width: 100%; max-width: 900px; margin-block: 1rem; }
+.lid {
+  position: relative;
+  aspect-ratio: 304.1 / 215;
+  border-radius: 3.29% / 4.65%;
+  background: var(--mac-lid);
+  box-shadow:
+    inset 0 0 0 1px var(--lid-rim),
+    0 24px 50px -18px rgba(10, 12, 16, 0.45);
+}
+.lid-logo {
+  position: absolute;
+  left: 50%;
+  top: 48.4%;
+  width: 10.7%;
+  aspect-ratio: 814 / 1000;
+  translate: -50% -50%;
+  background: var(--mac-logo);
+  mask: url("/laptops/apple.svg") center / contain no-repeat;
+}
+:root[data-laptop="framework"] .lid { aspect-ratio: 296.63 / 228.98; border-radius: 2.36% / 3.06%; background: var(--framework-lid); }
+:root[data-laptop="framework"] .lid-logo { top: 50%; width: 15.3%; aspect-ratio: 33.93 / 32.81; background: var(--framework-logo); mask-image: url("/laptops/framework.svg"); }
+:root[data-laptop="surface"] .lid { aspect-ratio: 301 / 220; border-radius: 3.62% / 4.95%; background: var(--surface-lid); }
+:root[data-laptop="surface"] .lid-logo { top: 50%; width: 6.4%; aspect-ratio: 1; background: var(--surface-logo); mask-image: url("/laptops/windows.svg"); }
 .lede { font-size: clamp(1.1rem, 1rem + 0.7vw, 1.4rem); line-height: 1.45; max-width: 34ch; text-wrap: pretty; }
 .note { color: var(--ink-soft); font-size: 0.92rem; max-width: 44ch; }
 

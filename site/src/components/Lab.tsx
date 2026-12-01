@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
 import { MATERIALS } from '../lib/catalog';
+import { Laptop } from './Laptop';
 import { ProjectSheets } from './ProjectSheets';
 
 const STICKERS = '/stickers';
@@ -49,10 +50,8 @@ export function Lab({ children }: { children: ReactNode }) {
         <header className="hero">
           <p className="eyebrow">@patrick91/stickers</p>
           <h1>Stickers you can peel</h1>
-          <p className="lede">Peelable, draggable stickers for the web. Grab the sticker below by an edge and pull, then stick it anywhere on the page.</p>
-          <div className="hero-mark">
-            <Sticker id="patrick" src={`${STICKERS}/patrick-wtf.png`} width={470} height={107} rotate={-4} alt="patrick.wtf" style={{ width: 'min(470px, 84vw)' }} />
-          </div>
+          <p className="lede">Peelable, draggable stickers for the web. Grab any sticker on the laptop below by an edge and pull, then stick it anywhere on the page.</p>
+          <Laptop />
           <p className="note">On touch screens, hold a sticker briefly before dragging. Your browser remembers where you leave it.</p>
           <Controls />
           <div className="demo-links">

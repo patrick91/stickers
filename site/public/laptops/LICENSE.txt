@@ -1,0 +1,8 @@
+Logos used on the laptop lids. Each is a trademark of its owner and is shown
+only to identify the laptop.
+
+apple.svg      Apple logo, from https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg
+               (public domain on Wikimedia Commons). Trademark of Apple Inc.
+framework.svg  Framework logo, from https://commons.wikimedia.org/wiki/File:Framework_Computer_logo_icon.svg
+               (public domain on Wikimedia Commons). Trademark of Framework Computer Inc.
+windows.svg    Four-square Windows mark, drawn for this site. Trademark of Microsoft Corporation.

@@ -2,7 +2,7 @@ import { StickerEngine } from './sticker-engine.js';
 import type { EngineOptions, Sticker, StickerOptions } from './sticker-engine.js';
 
 /** Shared artwork props for the framework adapters. */
-export interface StickerImageProps extends Pick<StickerOptions, 'width' | 'id' | 'finish' | 'cut' | 'border'> {
+export interface StickerImageProps extends Pick<StickerOptions, 'width' | 'id' | 'finish' | 'cut' | 'border' | 'fillHoles'> {
   /** Transparent artwork, served from the same origin or with CORS. */
   src: string;
   /** Reserve layout space before the image loads. */

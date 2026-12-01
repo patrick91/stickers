@@ -35,7 +35,7 @@ export interface StickerProps extends StickerImageProps {
   style?: CSSProperties;
 }
 
-export function Sticker({ src, width, height, alt = '', rotate = 0, finish, cut, border, id, crossOrigin, className, style }: StickerProps) {
+export function Sticker({ src, width, height, alt = '', rotate = 0, finish, cut, border, fillHoles, id, crossOrigin, className, style }: StickerProps) {
   const engine = useStickers();
   const anchor = useRef<HTMLSpanElement>(null);
   const image = useRef<HTMLImageElement>(null);
@@ -43,10 +43,10 @@ export function Sticker({ src, width, height, alt = '', rotate = 0, finish, cut,
 
   useEffect(() => {
     if (!image.current) return;
-    return mountSticker(engine, image.current, { anchor: anchor.current, width, rotation: rotate, finish, cut, border, id });
+    return mountSticker(engine, image.current, { anchor: anchor.current, width, rotation: rotate, finish, cut, border, fillHoles, id });
     // `finish` is compared by value through finishKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, src, crossOrigin, width, rotate, finishKey, cut, border, id]);
+  }, [engine, src, crossOrigin, width, rotate, finishKey, cut, border, fillHoles, id]);
 
   return (
     <span

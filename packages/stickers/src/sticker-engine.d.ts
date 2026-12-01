@@ -34,6 +34,8 @@ export interface StickerOptions {
   border?: number;
   finish?: StickerFinish;
   cut?: StickerCut;
+  /** Keep enclosed transparent areas backed by stock for a contour cut. Default false. */
+  fillHoles?: boolean;
   /** Needed for `persist`: stickers with an id remember where the visitor left them. */
   id?: string;
   /** Starting offset from home: [dx, dy, extra rotation in degrees]. */

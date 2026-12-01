@@ -67,7 +67,7 @@ export function defineStickerElements(): void {
 
   if (!customElements.get(STICKER_TAG)) {
     customElements.define(STICKER_TAG, class extends HTMLElement {
-      static observedAttributes = ['rotate', 'finish', 'cut', 'border', 'sticker-id'];
+      static observedAttributes = ['rotate', 'finish', 'cut', 'border', 'fill-holes', 'sticker-id'];
 
       #dispose?: () => void;
       #queued = false;
@@ -141,6 +141,7 @@ export function defineStickerElements(): void {
           finish: (this.getAttribute('finish') ?? undefined) as StickerFinishName | undefined,
           cut: cut !== null && ['contour', 'circle', 'rect', 'rounded'].includes(cut) ? cut as StickerCut : undefined,
           border: border === undefined ? undefined : Math.max(0, border),
+          fillHoles: this.hasAttribute('fill-holes'),
           id: this.getAttribute('sticker-id') ?? undefined,
         });
       }

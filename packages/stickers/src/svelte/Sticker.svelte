@@ -3,14 +3,14 @@
   import { useStickers } from './context.js';
   import type { StickerProps } from './types.js';
 
-  let { src, width, height, alt = '', rotate = 0, finish, cut, border, id, crossOrigin, class: className, style }: StickerProps = $props();
+  let { src, width, height, alt = '', rotate = 0, finish, cut, border, fillHoles, id, crossOrigin, class: className, style }: StickerProps = $props();
   let image = $state<HTMLImageElement>();
   let anchor = $state<HTMLSpanElement>();
   const engine = useStickers();
 
   $effect(() => {
     if (!image) return;
-    return mountSticker($engine, image, { anchor, width, rotation: rotate, finish, cut, border, id });
+    return mountSticker($engine, image, { anchor, width, rotation: rotate, finish, cut, border, fillHoles, id });
   });
 </script>
 

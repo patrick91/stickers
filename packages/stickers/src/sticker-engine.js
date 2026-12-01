@@ -361,6 +361,38 @@ function signedDistance(cov, w, h) {
   for (let i = 0; i < n; i++) out[i] = Math.sqrt(outer[i]) - Math.sqrt(inner[i]);
   return out;
 }
+
+// Background connected to an edge is outside the sticker. The other clear areas
+// are holes: make them stock without touching the artwork texture.
+export function fillEnclosedCoverage(cov, width, height) {
+  const outside = new Uint8Array(cov.length), queue = new Uint32Array(cov.length);
+  let tail = 0;
+  function visit(i) {
+    if (outside[i] || cov[i] >= 1) return;
+    outside[i] = 1;
+    queue[tail++] = i;
+  }
+
+  for (let x = 0; x < width; x++) {
+    visit(x);
+    visit((height - 1) * width + x);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    visit(y * width);
+    visit(y * width + width - 1);
+  }
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head], x = i % width;
+    if (x > 0) visit(i - 1);
+    if (x + 1 < width) visit(i + 1);
+    if (i >= width) visit(i - width);
+    if (i + width < cov.length) visit(i + width);
+  }
+
+  // Visit the outer anti-aliased fringe too, so only the inner bevels disappear.
+  for (let i = 0; i < cov.length; i++) if (!outside[i]) cov[i] = 1;
+}
+
 function convexHull(pts) {
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -403,6 +435,7 @@ export class Sticker {
     this.finish = Object.assign({}, FINISHES.gloss, FINISHES[named], typeof def.finish === 'object' ? def.finish : null);
     this.tack = this.finish.tack == null ? 0.5 : clamp(this.finish.tack, 0, 1);
     this.cut = def.cut || 'contour';
+    this.fillHoles = this.cut === 'contour' && def.fillHoles === true;
     this.paper = def.paper || [0.992, 0.992, 0.984];
     this.back = def.back || this.finish.back || [0.925, 0.92, 0.905];
     this.showThrough = def.showThrough || 0;
@@ -487,10 +520,11 @@ export class Sticker {
     const d1 = signedDistance(cov, gw, gh);
     const round = this.border <= 0 ? 0 : Math.max(2, this.border * 0.7);   // with no border there is nothing to round into
     for (let i = 0; i < n; i++) cov[i] = clamp(0.5 - (d1[i] * cell - (this.border + round)) / cell, 0, 1);
+    if (this.fillHoles) fillEnclosedCoverage(cov, gw, gh);
     const d2 = signedDistance(cov, gw, gh);
     const sd = new Float32Array(n);
-    // with no border the artwork's own alpha is the cut line (see uTrim); the outline only has to contain it
-    this.trim = this.border <= 0 && this.cut === 'contour';
+    // A borderless contour normally clips to artwork alpha. Filled holes need the stock mask instead.
+    this.trim = this.border <= 0 && this.cut === 'contour' && !this.fillHoles;
     const inset = this.trim ? -0.8 : 0;
     for (let i = 0; i < n; i++) sd[i] = d2[i] * cell + round + inset;
 

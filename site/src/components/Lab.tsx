@@ -113,7 +113,7 @@ export function Lab() {
           </div>
           <div className="foot-credit">
             <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
-            <p className="logo-credit">Project logos via <a href="https://github.com/devicons/devicon/tree/v2.18.0">Devicon</a>. Trademarks belong to their respective owners.</p>
+            <p className="logo-credit">Project logos via <a href="https://github.com/devicons/devicon/tree/v2.18.0">Devicon</a> and <a href="https://fastapi.tiangolo.com/">FastAPI</a>. Trademarks belong to their respective owners.</p>
           </div>
         </footer>
       </main>

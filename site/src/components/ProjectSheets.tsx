@@ -1,12 +1,12 @@
 import { Sticker } from '@patrick91/stickers/react';
 
-type Project = readonly [name: string, icon: string];
+type Project = readonly [name: string, icon: string, border?: number];
 
 const FRONTEND = [
   ['React', 'react-original'],
   ['Vue.js', 'vuejs-original'],
   ['Svelte', 'svelte-original'],
-  ['Angular', 'angular-original'],
+  ['Angular', 'angular-original', 8], // Join the four pieces on one backing.
   ['SolidJS', 'solidjs-original'],
   ['Astro', 'astro-original'],
   ['Next.js', 'nextjs-original'],
@@ -63,7 +63,7 @@ function ProjectSheet({ title, children, projects }: {
       <h2>{title}</h2>
       <p className="aside">{children}</p>
       <ul className="project-sheet" role="list">
-        {projects.map(([name, icon], index) => (
+        {projects.map(([name, icon, border = 6], index) => (
           <li key={icon}>
             <Sticker
               id={`project-${icon}`}
@@ -71,7 +71,8 @@ function ProjectSheet({ title, children, projects }: {
               width={108}
               height={108}
               rotate={TILTS[index % TILTS.length]}
-              border={6}
+              border={border}
+              fillHoles
             />
             <span>{name}</span>
           </li>

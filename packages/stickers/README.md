@@ -60,7 +60,7 @@ Framework peers are optional; only install the one you use. **Migrating from 0.1
 </peel-sticker-provider>
 ```
 
-Registration is explicit, safe to import in SSR, and idempotent. Put an ordinary `img` directly in each `peel-sticker` and use its `width`, `height`, `alt`, and `crossorigin` attributes as usual. The wrapper accepts `sticker-id`, `rotate`, `finish` (named finishes), `cut`, and `border`. The provider accepts `persist` and reads its optional JavaScript `options` property when connected. Call `provider.reset()` or `provider.setExploded(true)` to control the sheet.
+Registration is explicit, safe to import in SSR, and idempotent. Put an ordinary `img` directly in each `peel-sticker` and use its `width`, `height`, `alt`, and `crossorigin` attributes as usual. The wrapper accepts `sticker-id`, `rotate`, `finish` (named finishes), `cut`, `border`, and the boolean `fill-holes` attribute. The provider accepts `persist` and reads its optional JavaScript `options` property when connected. Call `provider.reset()` or `provider.setExploded(true)` to control the sheet.
 
 ### React
 
@@ -106,6 +106,7 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `finish` | `'gloss'` | Surface material. |
 | `cut` | `'contour'` | Follow the artwork, or use `'circle'`, `'rect'`, or `'rounded'`. |
 | `border` | `7` | White die-cut border in pixels. Use `0` for no border. |
+| `fillHoles` | `false` | For contour cuts, leave stock behind enclosed gaps without changing the printed artwork. |
 
 **Finishes:** `gloss` (alias `vinyl`), `matte`, `holo`, `transparent`, `glitter`, `mirror`, `pixie`, `brushed`, `prismatic`, `reflective`, `kraft`, `glow`, `low-tack`, and `hi-tack`. In JavaScript you can also pass a finish object, e.g. `{ base: 'mirror', gloss: 0.6, tack: 0.8 }`.
 

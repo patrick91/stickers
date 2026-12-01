@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
 import { MATERIALS } from '../lib/catalog';
 import { Laptop } from './Laptop';
+import { Usage } from './Usage';
 
 const STICKERS = '/stickers';
 
@@ -66,7 +66,7 @@ function Controls() {
   );
 }
 
-export function Lab({ children }: { children: ReactNode }) {
+export function Lab() {
   return (
     <StickerProvider persist="stickers-demo-1">
       <main className="page">
@@ -85,7 +85,6 @@ export function Lab({ children }: { children: ReactNode }) {
               <a className="example-link" href="#usage">Jump to the code examples</a>
             </div>
           </div>
-          <p className="note">On touch screens, hold a sticker briefly before dragging. Your browser remembers where you leave it.</p>
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
         </header>
 
@@ -96,7 +95,7 @@ export function Lab({ children }: { children: ReactNode }) {
             <p>Any image with a transparent background works. The white die-cut border, the bevel, the shadow and the hit area are all worked out from its alpha channel, which is why a logo like Strawberry's needs no preparation.</p>
           </div>
           <div className="pile" aria-label="Sample stickers">
-            <Sticker id="strawberry" src={`${STICKERS}/strawberry.svg`} width={170} height={203} rotate={7} alt="Strawberry GraphQL logo" className="pile-a" />
+            <Sticker id="strawberry" src={`${STICKERS}/strawberry.svg`} width={170} height={203} rotate={7} border={0} alt="Strawberry GraphQL logo" className="pile-a" />
             <Sticker id="hello" src={`${STICKERS}/hello.png`} width={200} height={133} rotate={-6} finish="matte" border={5} alt="Hello, my name is Patrick" className="pile-b" />
             <Sticker id="bolt" src={`${STICKERS}/bolt.png`} width={84} height={140} rotate={11} alt="Lightning bolt" className="pile-c" />
           </div>
@@ -104,18 +103,18 @@ export function Lab({ children }: { children: ReactNode }) {
 
         <section>
           <h2>Fourteen materials</h2>
-          <p className="aside">The Strawberry logo on every stock. Ink is not opaque, so the stock shows through it the way it does on a real sheet. Cut to the artwork with no border. Each is a value of <code>finish</code>.</p>
+          <p className="aside">The same ghost on every stock. Ink is not opaque, so the stock shows through it the way it does on a real sheet, and most of all through the white. Cut to the artwork with no border. Each is a value of <code>finish</code>.</p>
           <ul className="materials" role="list">
             {MATERIALS.map((m) => (
               <li key={m.finish}>
-                <Sticker id={`mat-${m.finish}`} src={`${STICKERS}/strawberry.svg`} width={92} height={110} border={0} finish={m.finish} alt={`Strawberry GraphQL logo on ${m.name.toLowerCase()}`} />
+                <Sticker id={`mat-${m.finish}`} src={`${STICKERS}/ghost.svg`} width={100} height={100} border={0} finish={m.finish} alt={`Ghost on ${m.name.toLowerCase()}`} />
                 <span><b>{m.name}</b>{m.note}</span>
               </li>
             ))}
           </ul>
         </section>
 
-        {children}
+        <Usage />
 
         <footer className="foot">
           <div className="foot-stickers">
@@ -124,7 +123,7 @@ export function Lab({ children }: { children: ReactNode }) {
           </div>
           <div className="foot-credit">
             <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
-            <p className="logo-credit">Project logos via <a href="https://github.com/devicons/devicon/tree/v2.18.0">Devicon</a> and <a href="https://fastapi.tiangolo.com/">FastAPI</a>. Trademarks belong to their respective owners.</p>
+            <p className="logo-credit">Project logos via <a href="https://github.com/devicons/devicon/tree/v2.18.0">Devicon</a> and <a href="https://fastapi.tiangolo.com/">FastAPI</a>. Ghost from Microsoft's <a href="https://github.com/microsoft/fluentui-emoji">Fluent Emoji</a>. Trademarks belong to their respective owners.</p>
           </div>
         </footer>
       </main>

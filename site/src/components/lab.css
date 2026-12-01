@@ -158,7 +158,7 @@ section { display: grid; gap: 1.5rem; }
   }
 }
 @keyframes title-under-lid { to { opacity: 0; visibility: hidden; } }
-/* A closed laptop seen from above. data-laptop on <html> (set in Site.astro) picks the model;
+/* A closed laptop seen from above. data-laptop on <html> (set in public/page.js) picks the model;
    the default is the MacBook. Each lid uses its maker's published footprint, and a corner radius
    and logo placement measured from the maker's own drawings or images:
    - MacBook Air 13" (M5, same chassis as M4): 304.1 x 215 mm (apple.com specs). Corners R10 mm,
@@ -193,7 +193,6 @@ section { display: grid; gap: 1.5rem; }
 :root[data-laptop="surface"] .lid { aspect-ratio: 301 / 220; border-radius: 3.62% / 4.95%; background: var(--surface-lid); }
 :root[data-laptop="surface"] .lid-logo { top: 50%; width: 6.4%; aspect-ratio: 1; background: var(--surface-logo); mask-image: url("/laptops/windows.svg"); }
 .lede { margin-top: 72px; font-size: clamp(1.1rem, 0.9rem + 1vw, 1.6rem); line-height: 1.4; max-width: 38ch; text-wrap: pretty; }
-.note { margin-top: 28px; color: var(--ink-soft); font-size: 0.92rem; }
 .install {
   margin-top: 32px;
   display: flex;
@@ -299,6 +298,31 @@ section { display: grid; gap: 1.5rem; }
 :is(.controls button, .install button, .foot-credit a, .example-link, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .controls button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
 .controls button:disabled { opacity: 0.5; cursor: default; }
+
+/* Above the sticker canvas (z-index 30), so a sticker dropped on it never hides it. */
+.theme-switch {
+  position: fixed;
+  z-index: 40;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+.theme-switch:hover { border-color: var(--ink-soft); }
+.theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.theme-switch svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-switch .icon-moon path { fill: currentColor; stroke: none; }
+.theme-switch[aria-pressed="true"] .icon-moon, .theme-switch[aria-pressed="false"] .icon-sun { display: none; }
 
 @media (max-width: 900px) {
   .materials { grid-template-columns: repeat(4, minmax(0, 1fr)); }

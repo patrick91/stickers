@@ -224,8 +224,11 @@ vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
   float body = mix(1.0, raw.a, uTrim);
   if (uTrim > 0.5) through = mix(vec3(1.0), raw.rgb / max(raw.a, 0.001), uLay.z);
   vec4 c = mix(ink, vec4(mat * through, 1.0) * body, uLay.y);
-  glint *= through * uLay.y;
-  if (kind == 2) c = ink + vec4(vec3(0.045), 0.05) * (1.0 - ink.a) * uLay.y * (1.0 - uTrim);   // clear film: only the ink is really there
+  // the glow comes from the phosphor stock itself, so only where the ink lets all of it through: bare stock or white ink
+  float bare = min(min(through.r, through.g), through.b);
+  glint *= (kind == 10 ? vec3(bare) : through) * uLay.y;
+  // clear film: only the ink is really there, and with no white underneath it the page shows through it too
+  if (kind == 2) c = ink * mix(1.0, 0.62, uLay.y) + vec4(vec3(0.045), 0.05) * (1.0 - ink.a) * uLay.y * (1.0 - uTrim);
 
   float dif = dot(Nw, uL) / uL.z;
   float lit = mix(1.0, clamp(dif, 0.3, 1.5), 0.55);
@@ -234,7 +237,7 @@ vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
   float facing = dot(s.gb, normalize(uL.xy));
   lit *= 1.0 + edge * (0.10 * facing - 0.03);
   lit *= 1.0 - 0.5 * flapSh;
-  if (kind == 10) lit = mix(lit, 1.0, 0.7 * uGlow);        // a glowing sticker is not at the mercy of the room
+  if (kind == 10) lit = mix(lit, 1.0, 0.7 * uGlow * bare); // glowing stock is not at the mercy of the room
   vec3 rgb = c.rgb * lit + glint * c.a;
 
   rgb += (hash(floor(m * 2.0) + uSeed) - 0.5) * uFin.z * c.a;
@@ -326,7 +329,10 @@ void main() {
   vec4 back = shadeBack(mU, nU) * cU;
   sheet = (sheet * (1.0 - back.a) + back) * rim;
   col = col * (1.0 - sheet.a) + sheet;
-  if (kind == 10) col.rgb += uGlow * vec3(0.3, 1.0, 0.42) * 0.28 * exp(-max(sL.r, 0.0) / 11.0) * (1.0 - sheet.a) * uLay.y;   // its light spills onto the page
+  // its light spills onto the page from the bare stock at its edge, so not from a borderless cut,
+  // and from the part still stuck to it: the shape on this side of the fold
+  // (sL follows the curl, so past it every pixel would map back inside the sticker and glow in full)
+  if (kind == 10) col.rgb += uGlow * vec3(0.3, 1.0, 0.42) * 0.28 * exp(-max(max(shape(q).r, x), 0.0) / 11.0) * (1.0 - sheet.a) * uLay.y * (1.0 - uTrim);
   fragColor = col * uAlpha;
 }`;
 
@@ -617,6 +623,7 @@ export class StickerEngine {
     this.stickers = [];
     this.pointer = { cx: 0, cy: 0, x: 0, y: 0, type: 'mouse', seen: false };
     this.env = { x: 0, y: 0 };
+    this.tilt = { x: 0, y: 0, rest: null };
     this.mirror = { texture: null, source: null, width: 0, height: 0, flipX: false };
     this.active = null; this.hover = null; this.pointerId = null; this.pending = null;
     this.explode = 0; this.explodeTarget = 0;
@@ -882,6 +889,17 @@ export class StickerEngine {
     on(window, 'pointerdown', (e) => this._down(e), cap);
     on(window, 'pointermove', (e) => this._move(e), lazy);
     on(window, 'pointerup', (e) => this._up(e), cap);
+    on(window, 'deviceorientation', (e) => this._tilt(e));
+    // iOS only reports orientation once asked, and it can only be asked from a tap
+    const orientation = window.DeviceOrientationEvent;
+    if (orientation && typeof orientation.requestPermission === 'function') {
+      const ask = (e) => {
+        if (e.pointerType !== 'touch') return;
+        window.removeEventListener('pointerup', ask, true);
+        orientation.requestPermission().catch(() => {});
+      };
+      on(window, 'pointerup', ask, cap);
+    }
     on(window, 'pointercancel', (e) => this._up(e, true), cap);
     on(window, 'touchstart', (e) => { if (this.active || (!this.opts.touchHold && this._touchHit(e))) e.preventDefault(); }, eager);
     on(window, 'touchmove', (e) => { if (this.active && e.cancelable) e.preventDefault(); }, eager);
@@ -915,6 +933,20 @@ export class StickerEngine {
     const p = this.pointer;
     p.cx = e.clientX; p.cy = e.clientY; p.x = e.clientX + window.scrollX; p.y = e.clientY + window.scrollY;
     p.type = e.pointerType || 'mouse'; p.seen = true;
+  }
+  // How far the device has tilted from the way it is usually held, in screen axes. The resting
+  // angle follows the device over a few seconds, so only turning it moves the highlights.
+  _tilt(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const a = ((screen.orientation && screen.orientation.angle) || 0) * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+    const x = e.gamma * c + e.beta * n, y = e.beta * c - e.gamma * n, T = this.tilt;
+    if (!T.rest) { T.rest = { x, y, t: e.timeStamp }; return; }
+    const k = 1 - Math.exp(-Math.max(0, e.timeStamp - T.rest.t) / 3000);
+    T.rest.x += (x - T.rest.x) * k; T.rest.y += (y - T.rest.y) * k; T.rest.t = e.timeStamp;
+    // 25 degrees of tilt slides the highlights about half a screen
+    const px = this._vw * 0.31 / 25;
+    T.x = clamp(x - T.rest.x, -40, 40) * px; T.y = clamp(y - T.rest.y, -40, 40) * px;
+    this.invalidate();
   }
   _touchHit(e) { const t = e.changedTouches[0]; return !!t && !this.explodeTarget && !!this.hitTest(t.clientX + window.scrollX, t.clientY + window.scrollY, 7); }
   _selectable(on) { const st = document.documentElement.style; st.userSelect = on ? '' : 'none'; st.webkitUserSelect = on ? '' : 'none'; }
@@ -955,7 +987,7 @@ export class StickerEngine {
     try { this.catcher.setPointerCapture(pointerId); } catch (_) {}
     s.floor = s.state === 'idle' ? s.tau : 0; s.floorNx = s.nx; s.floorNy = s.ny;
     s.state = 'peel'; s.fly = null; s.hint = null;
-    s.p0x = P.x; s.p0y = P.y;
+    s.p0x = P.x; s.p0y = P.y; s.pull = null;
     [s.gx, s.gy] = s.toLocal(P.x, P.y);
     if (P.type === 'touch' && !this.reduced) s.liftV += 90;       // a small jump tells the finger it has it
     this.toFront(s);
@@ -1040,9 +1072,13 @@ export class StickerEngine {
       // The pointer has dragged the grabbed point by `delta`. Fold the sticker so the trailing
       // edge lifts; once the grabbed point itself is off the page it follows the pointer.
       const d = s.toLocalVec(P.x - s.p0x, P.y - s.p0y);
-      const delta = Math.hypot(d[0], d[1]);
+      let delta = Math.hypot(d[0], d[1]);
+      // The first few pixels of a drag pick the way it peels. Pulling back the other way lays
+      // the flap down again rather than peeling the opposite edge.
+      if (!s.pull && delta > 4) s.pull = [-d[0] / delta, -d[1] / delta];
+      if (s.pull) delta = Math.max(0, -(d[0] * s.pull[0] + d[1] * s.pull[1]));
       if (delta > 0.5) {
-        const nx = -d[0] / delta, ny = -d[1] / delta;
+        const len = Math.hypot(d[0], d[1]), nx = -d[0] / len, ny = -d[1] / len;
         const far = s.support(nx, ny), near = s.support(-nx, -ny);
         const inset = Math.max(0, far - (s.gx * nx + s.gy * ny));
         let tau = s.tau;
@@ -1140,8 +1176,8 @@ export class StickerEngine {
     for (const s of this.stickers) this._sync(s, sx, sy);
     if (!this.active && !this.explodeTarget && P.type !== 'touch') this._setHover(P.seen ? this.hitTest(P.x, P.y, 1) : null);
 
-    // highlights slide a little as the pointer moves, as if the viewer moved their head
-    const ex = P.seen ? (P.cx - this._vw / 2) * 0.62 : 0, ey = P.seen ? (P.cy - window.innerHeight / 2) * 0.62 : 0;
+    // highlights slide a little as the device tilts, as if the viewer moved their head
+    const ex = this.tilt.x, ey = this.tilt.y;
     const k = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
     this.env.x += (ex - this.env.x) * k; this.env.y += (ey - this.env.y) * k;
     if (Math.abs(ex - this.env.x) + Math.abs(ey - this.env.y) > 0.4) busy = true;

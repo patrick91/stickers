@@ -38,4 +38,6 @@ node site/art/export.cjs
 
 ## Deploy the site
 
-With Wrangler authenticated to the Cloudflare account that owns `patrick.wtf`, run `npm run deploy`. It builds the static site and deploys it as Workers Static Assets. Wrangler's custom domain configuration handles the DNS record and TLS for `stickers.patrick.wtf`.
+Cloudflare Workers Builds connects the existing `patrick91-stickers` Worker to this private repo. Pushes to `main` run `npm run check && npm test && npm run build` on Node.js 22, then `npx wrangler deploy` if the build passes. Preview builds are disabled. Cloudflare manages the deployment credential; GitHub Actions is only used for CI and has no Cloudflare secrets.
+
+To deploy manually, authenticate Wrangler to the Cloudflare account that owns `patrick.wtf` and run `npm run deploy`. The Astro output in `site/dist` is served as Workers Static Assets at [stickers.patrick.wtf](https://stickers.patrick.wtf/).

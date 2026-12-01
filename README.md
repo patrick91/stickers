@@ -1,6 +1,6 @@
 # Peelable Stickers
 
-A framework-agnostic WebGL2 library for peelable stickers and its [interactive demo](https://stickers.patrick.wtf). Start with the vanilla engine or use the Web Components, React, or Svelte adapter.
+A framework-agnostic WebGL2 library for peelable stickers and its [interactive demo](https://stickers.patrick.wtf). Start with the vanilla engine or use the Web Components, React, or Svelte adapter. The [sticker lab](https://stickers.patrick.wtf/lab/) lets you preview settings and copy code for any of the four integrations.
 
 - [`packages/stickers`](./packages/stickers): `@patrick91/stickers`, with the WebGL2 engine, framework adapters, and TypeScript declarations.
 - [`site`](./site): a static Astro demo that consumes the workspace package. The artwork used by the demo isn't bundled in the npm package.

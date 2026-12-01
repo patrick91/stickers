@@ -1,26 +1,10 @@
 ---
 import { Lab } from '../components/Lab';
-import '../components/lab.css';
+import Site from '../layouts/Site.astro';
 
 const description = 'Peelable stickers for plain JavaScript, Web Components, React, and Svelte. Try 30 project logos and 14 finishes.';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <meta property="og:title" content="Peelable Stickers" />
-    <meta property="og:description" content={description} />
-    <link rel="canonical" href={Astro.site} />
-    <link rel="icon" href="/stickers/strawberry.svg" type="image/svg+xml" />
-    <title>Peelable Stickers</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
-  </head>
-  <body>
-    <Lab client:load />
-  </body>
-</html>
+<Site title="Peelable Stickers" description={description}>
+  <Lab client:load />
+</Site>

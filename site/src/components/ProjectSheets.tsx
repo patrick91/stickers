@@ -1,42 +1,7 @@
 import { Sticker } from '@patrick91/stickers/react';
 
-type Project = readonly [name: string, icon: string, border?: number];
-
-const FRONTEND = [
-  ['React', 'react-original'],
-  ['Vue.js', 'vuejs-original'],
-  ['Svelte', 'svelte-original'],
-  ['Angular', 'angular-original', 8], // Join the four pieces on one backing.
-  ['SolidJS', 'solidjs-original'],
-  ['Astro', 'astro-original'],
-  ['Next.js', 'nextjs-original'],
-  ['Nuxt', 'nuxtjs-original'],
-  ['Vite', 'vite-original'],
-  ['Tailwind CSS', 'tailwindcss-original'],
-  ['Storybook', 'storybook-original'],
-  ['Playwright', 'playwright-original'],
-  ['Vitest', 'vitest-original'],
-  ['TypeScript', 'typescript-original'],
-  ['Alpine.js', 'alpinejs-original'],
-] as const satisfies readonly Project[];
-
-const BACKEND = [
-  ['Django', 'django-plain'],
-  ['Laravel', 'laravel-original'],
-  ['FastAPI', 'fastapi-original'],
-  ['Flask', 'flask-original-wordmark'],
-  ['Ruby on Rails', 'rails-plain'],
-  ['Phoenix', 'phoenix-original'],
-  ['Express', 'express-original'],
-  ['NestJS', 'nestjs-original'],
-  ['Node.js', 'nodejs-original'],
-  ['Deno', 'denojs-original'],
-  ['Bun', 'bun-original'],
-  ['GraphQL', 'graphql-plain'],
-  ['htmx', 'htmx-original'],
-  ['PostgreSQL', 'postgresql-original'],
-  ['Redis', 'redis-original'],
-] as const satisfies readonly Project[];
+import { BACKEND, FRONTEND } from '../lib/catalog';
+import type { Project } from '../lib/catalog';
 
 const TILTS = [-5, 3, -2, 4, 0] as const;
 

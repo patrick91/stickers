@@ -150,6 +150,7 @@ section { display: grid; gap: 1.5rem; }
 .logo-credit { color: var(--ink-soft); max-width: 40ch; }
 .spec a, .logo-credit a, .example-link { color: var(--ink); text-underline-offset: 0.2em; }
 .example-link { font-weight: 600; }
+.demo-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .controls button {
   appearance: none;

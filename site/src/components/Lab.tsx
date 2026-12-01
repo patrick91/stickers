@@ -1,27 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
-import type { StickerFinishName } from '@patrick91/stickers';
+import { MATERIALS } from '../lib/catalog';
 import { ProjectSheets } from './ProjectSheets';
 import { Usage } from './Usage';
 
 const STICKERS = '/stickers';
-
-const MATERIALS: { finish: StickerFinishName; name: string; note: string }[] = [
-  { finish: 'gloss', name: 'Vinyl', note: 'white, gloss laminate' },
-  { finish: 'holo', name: 'Holographic', note: 'colour that drifts as you move' },
-  { finish: 'transparent', name: 'Transparent', note: 'clear film, the page shows through' },
-  { finish: 'glitter', name: 'Glitter', note: 'coloured specks that wink' },
-  { finish: 'mirror', name: 'Mirror', note: 'chrome that bends the room' },
-  { finish: 'pixie', name: 'Pixie dust', note: 'fine shimmer over pastel bands' },
-  { finish: 'brushed', name: 'Brushed aluminium', note: 'long grain, soft highlight' },
-  { finish: 'prismatic', name: 'Prismatic', note: 'tiles of little facets' },
-  { finish: 'reflective', name: 'Reflective', note: 'lights up under your cursor' },
-  { finish: 'kraft', name: 'Kraft paper', note: 'brown, uncoated, flecked' },
-  { finish: 'glow', name: 'Glow in the dark', note: 'glows green on a dark page' },
-  { finish: 'matte', name: 'Matte', note: 'uncoated white paper' },
-  { finish: 'low-tack', name: 'Low-tack vinyl', note: 'lifts easily, leaves no mark' },
-  { finish: 'hi-tack', name: 'Hi-tack vinyl', note: 'clings, leaves more behind' },
-];
 
 function shadowForTheme() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shadow-strength')) || 0.55;
@@ -72,7 +55,10 @@ export function Lab() {
           </div>
           <p className="note">On touch screens, hold a sticker briefly before dragging. Your browser remembers where you leave it.</p>
           <Controls />
-          <a className="example-link" href="#usage">Jump to the code examples</a>
+          <div className="demo-links">
+            <a className="example-link" href="/lab/">Open the sticker lab</a>
+            <a className="example-link" href="#usage">Jump to the code examples</a>
+          </div>
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
         </header>
 

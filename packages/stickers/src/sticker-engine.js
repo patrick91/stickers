@@ -367,7 +367,12 @@ function edt(grid, w, h) {
 function signedDistance(cov, w, h) {
   const n = w * h, outer = new Float64Array(n), inner = new Float64Array(n), out = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const a = cov[i];
+    let a = cov[i];
+    // Only a pixel with a neighbour across the 0.5 line holds the edge. Anything else, such as the
+    // middle of artwork drawn at 98% opacity, is wholly inside or outside, however soft its alpha.
+    const x = i % w, side = a >= 0.5;
+    if ((x === 0 || (cov[i - 1] >= 0.5) === side) && (x === w - 1 || (cov[i + 1] >= 0.5) === side) &&
+        (i < w || (cov[i - w] >= 0.5) === side) && (i >= n - w || (cov[i + w] >= 0.5) === side)) a = side ? 1 : 0;
     if (a >= 1) { outer[i] = 0; inner[i] = INF; }
     else if (a <= 0) { outer[i] = INF; inner[i] = 0; }
     else { const d = 0.5 - a; outer[i] = d > 0 ? d * d : 0; inner[i] = d < 0 ? d * d : 0; }

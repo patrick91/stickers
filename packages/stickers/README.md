@@ -1,66 +1,119 @@
 # @patrick91/stickers
 
-Peelable, draggable stickers for React. Grab an edge to lift the sticker, pull it free, then stick it somewhere else. The package uses one WebGL2 canvas per provider and shows plain images until the canvas is ready or if WebGL2 is unavailable.
+Peelable, draggable stickers for the web. One WebGL2 engine, with adapters for Web Components, React, and Svelte. Each adapter keeps ordinary image markup in the layout, including when JavaScript or WebGL2 is unavailable.
 
-**Not published to npm.** From the repository root, run `npm ci` and then `npm pack --workspace @patrick91/stickers` to build a local tarball. Install that tarball in your app with `npm install /path/to/patrick91-stickers-0.1.0.tgz`.
+**Not published to npm.** From the repository root:
 
-The package has a React 18.3 or 19 peer dependency and ships ESM and TypeScript declarations.
+```sh
+npm ci
+npm pack --workspace @patrick91/stickers
+npm install /path/to/patrick91-stickers-0.2.0.tgz
+```
 
-## Quick start
+The package ships ESM and TypeScript declarations. Use TypeScript's `bundler`, `node16`, or `nodenext` module resolution. Bare package imports in HTML examples need a bundler or an import map. The demo artwork isn't included in the package.
+
+## Choose an integration
+
+| Import | Use it for | Needs |
+|---|---|---|
+| `@patrick91/stickers` | Adding stickers to existing images, or controlling the renderer directly | No framework |
+| `@patrick91/stickers/web-components` | Reusable HTML elements, with plain image fallback before registration | No framework |
+| `@patrick91/stickers/react` | React components and a context hook | React 18.3 or 19 |
+| `@patrick91/stickers/svelte` | Native Svelte components and a context store | Svelte 5 |
+
+Framework peers are optional; only install the one you use. **Migrating from 0.1:** move React component imports to `@patrick91/stickers/react`. The package root now exports the framework-free API and shared types.
+
+### Plain JavaScript
+
+```html
+<img id="planet" src="/art/planet.png" width="150" alt="Ringed planet">
+
+<script type="module">
+  import { createStickerEngine, mountSticker } from '@patrick91/stickers';
+
+  const engine = createStickerEngine({ persist: 'page-stickers' });
+  const dispose = mountSticker(engine, document.querySelector('#planet'), {
+    id: 'planet',
+    finish: 'holo',
+  });
+
+  // On unmount in a single-page app:
+  // dispose();
+  // engine?.destroy();
+</script>
+```
+
+`createStickerEngine()` returns `null` outside the browser or when WebGL2 cannot initialize. `mountSticker()` waits for the image to load, uses it as the layout anchor by default, and returns a cleanup function. Set an explicit `anchor` or `width` in its options when you need to control layout or texture size. For loaded images, canvases, or bitmaps without an existing image element, use the lower-level `StickerEngine.add()` API.
+
+### Web Components
+
+```html
+<script type="module">
+  import { defineStickerElements } from '@patrick91/stickers/web-components';
+  defineStickerElements();
+</script>
+
+<peel-sticker-provider persist="page-stickers">
+  <peel-sticker sticker-id="planet" rotate="-6" finish="holo">
+    <img src="/art/planet.png" width="150" height="120" alt="Ringed planet">
+  </peel-sticker>
+</peel-sticker-provider>
+```
+
+Registration is explicit, safe to import in SSR, and idempotent. Put an ordinary `img` directly in each `peel-sticker` and use its `width`, `height`, `alt`, and `crossorigin` attributes as usual. The wrapper accepts `sticker-id`, `rotate`, `finish` (named finishes), `cut`, and `border`. The provider accepts `persist` and reads its optional JavaScript `options` property when connected. Call `provider.reset()` or `provider.setExploded(true)` to control the sheet.
+
+### React
 
 ```tsx
-import { Sticker, StickerProvider } from '@patrick91/stickers';
+import { Sticker, StickerProvider } from '@patrick91/stickers/react';
 
 export function Page() {
   return (
     <StickerProvider persist="page-stickers">
-      <Sticker
-        id="planet"
-        src="/art/planet.png"
-        width={150}
-        height={120}
-        alt="Ringed planet"
-        rotate={-6}
-        finish="holo"
-      />
+      <Sticker id="planet" src="/art/planet.png" width={150} height={120}
+        alt="Ringed planet" rotate={-6} finish="holo" />
     </StickerProvider>
   );
 }
 ```
 
-Place one provider around the areas that share a canvas. Each sticker is an inline-block you can position with CSS. Use a transparent image from the same origin or from a server that sends CORS headers, with `crossOrigin="anonymous"` on the sticker.
+`useStickers()` returns the nearest provider's engine, or `null` until it is mounted. The components accept `className` and `style` for layout.
 
-### Sticker props
+### Svelte
 
-| Prop | Default | What it does |
+```svelte
+<script>
+  import { Sticker, StickerProvider } from '@patrick91/stickers/svelte';
+</script>
+
+<StickerProvider persist="page-stickers">
+  <Sticker id="planet" src="/art/planet.png" width={150} height={120}
+    alt="Ringed planet" rotate={-6} finish="holo" />
+</StickerProvider>
+```
+
+Inside a component beneath a provider, `const engine = useStickers()` gives you a readable store. Call `$engine?.reset()` or `$engine?.setExploded(true)`. Stickers accept `class` and `style` for layout.
+
+## Common options
+
+Use one engine or provider per document. Give it a stable `persist` key and give each sticker a unique `id` if you want to remember positions. Provide artwork from the same origin or from a server that sends CORS headers (use `crossOrigin="anonymous"` on React/Svelte or `crossorigin="anonymous"` on a regular image).
+
+| Sticker option | Default | What it does |
 |---|---|---|
-| `src` | Required | URL of the sticker artwork. |
-| `width` | Required | Artwork width in CSS pixels. Use `style` or `className` to make the box fluid. |
-| `height` | Intrinsic | Reserve space before the artwork loads. |
-| `alt` | `''` | Accessible name. Omit it for decorative stickers. |
-| `rotate` | `0` | Initial rotation, in degrees. |
+| `width`, `height` | Required width in React/Svelte, optional height | Reserve layout space. Use CSS to make the box fluid. |
+| `alt` | Empty | Accessible name. Omit it for decorative stickers. |
+| `rotate` | `0` | Initial rotation in degrees. Use `rotation` with `mountSticker()`. |
 | `finish` | `'gloss'` | Surface material. |
 | `cut` | `'contour'` | Follow the artwork, or use `'circle'`, `'rect'`, or `'rounded'`. |
 | `border` | `7` | White die-cut border in pixels. Use `0` for no border. |
-| `id` | None | Stable identifier for saving a sticker's position. |
-| `crossOrigin` | None | CORS credential mode for off-origin artwork. |
-| `className`, `style` | None | Apply ordinary CSS to the layout box. |
 
-### Finishes
+**Finishes:** `gloss` (alias `vinyl`), `matte`, `holo`, `transparent`, `glitter`, `mirror`, `pixie`, `brushed`, `prismatic`, `reflective`, `kraft`, `glow`, `low-tack`, and `hi-tack`. In JavaScript you can also pass a finish object, e.g. `{ base: 'mirror', gloss: 0.6, tack: 0.8 }`.
 
-`gloss` (alias `vinyl`), `matte`, `holo`, `transparent`, `glitter`, `mirror`, `pixie`, `brushed`, `prismatic`, `reflective`, `kraft`, `glow`, `low-tack`, and `hi-tack`.
-
-To customize the material, supply an object such as `finish={{ base: 'mirror', gloss: 0.6, tack: 0.8 }}`.
-
-### Provider options
-
-| Option | Default | What it does |
+| Engine/provider option | Default | What it does |
 |---|---|---|
-| `persist` | Off | Local storage key for sticker positions. Pick a different key for each page or independent layout. |
+| `persist` | Off | Local storage key for sticker positions. Use a different key for independent layouts. |
 | `residue` | `1` | Strength of the ghost a sticker leaves behind. |
 | `shadow` | `0.55` | Shadow opacity. |
-| `touchHold` | `170` | Milliseconds of touch-and-hold before a sticker detaches from normal scrolling. |
+| `touchHold` | `170` | Milliseconds to hold before dragging a sticker on a touch screen. |
 | `hoverPeel` | `true` | Slightly lift a sticker edge under the mouse. |
 | `zIndex` | `30` | Stacking order of the canvas. |
-
-Provider options are read on mount. `useStickers()` gives a component beneath the provider access to `reset()` and `setExploded(true)`. It returns `null` before mount and without WebGL2.

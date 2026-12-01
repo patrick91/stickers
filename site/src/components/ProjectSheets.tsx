@@ -1,4 +1,4 @@
-import { Sticker } from '@patrick91/stickers';
+import { Sticker } from '@patrick91/stickers/react';
 
 type Project = readonly [name: string, icon: string];
 

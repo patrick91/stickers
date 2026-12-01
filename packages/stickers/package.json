@@ -1,8 +1,8 @@
 {
   "name": "@patrick91/stickers",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Peelable, draggable WebGL stickers for React.",
+  "description": "Peelable WebGL stickers for plain JavaScript, Web Components, React, and Svelte.",
   "license": "UNLICENSED",
   "homepage": "https://stickers.patrick.wtf",
   "repository": {
@@ -11,25 +11,47 @@
     "directory": "packages/stickers"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./web-components": {
+      "types": "./dist/web-components.d.ts",
+      "import": "./dist/web-components.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "svelte": "./dist/svelte/index.js",
+      "import": "./dist/svelte/index.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc && node scripts/copy-engine.mjs",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc && node scripts/copy-engine.mjs && svelte-package --input src/svelte --output dist/svelte --tsconfig tsconfig.svelte.json 1>&2",
+    "check": "svelte-check --tsconfig tsconfig.svelte.json",
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "react": "^18.3.1 || ^19.0.0"
+    "react": "^18.3.1 || ^19.0.0",
+    "svelte": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "svelte": { "optional": true }
   },
   "devDependencies": {
-    "@types/react": "^18.3.0"
+    "@sveltejs/package": "^3.0.3",
+    "@types/react": "^18.3.0",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.7.9"
   }
 }

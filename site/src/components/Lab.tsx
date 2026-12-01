@@ -1,25 +1,10 @@
 import { useEffect, useState } from 'react';
-import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers';
+import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
 import type { StickerFinishName } from '@patrick91/stickers';
 import { ProjectSheets } from './ProjectSheets';
+import { Usage } from './Usage';
 
 const STICKERS = '/stickers';
-
-const USAGE = `import { StickerProvider, Sticker } from '@patrick91/stickers';
-
-export function Page() {
-  return (
-    <StickerProvider persist="my-stickers">
-      <Sticker
-        id="planet"
-        src="/stickers/planet.png"
-        width={150}
-        alt="Ringed planet"
-        finish="holo"
-      />
-    </StickerProvider>
-  );
-}`;
 
 const MATERIALS: { finish: StickerFinishName; name: string; note: string }[] = [
   { finish: 'gloss', name: 'Vinyl', note: 'white, gloss laminate' },
@@ -81,13 +66,13 @@ export function Lab() {
         <header className="hero">
           <p className="eyebrow">@patrick91/stickers</p>
           <h1>Stickers you can peel</h1>
-          <p className="lede">Peelable, draggable stickers for React. Grab the sticker below by an edge and pull, then stick it anywhere on the page.</p>
+          <p className="lede">Peelable, draggable stickers for the web. Grab the sticker below by an edge and pull, then stick it anywhere on the page.</p>
           <div className="hero-mark">
             <Sticker id="patrick" src={`${STICKERS}/patrick-wtf.png`} width={470} height={107} rotate={-4} alt="patrick.wtf" style={{ width: 'min(470px, 84vw)' }} />
           </div>
           <p className="note">On touch screens, hold a sticker briefly before dragging. Your browser remembers where you leave it.</p>
           <Controls />
-          <a className="example-link" href="#usage">Jump to the React example</a>
+          <a className="example-link" href="#usage">Jump to the code examples</a>
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
         </header>
 
@@ -119,11 +104,7 @@ export function Lab() {
           </ul>
         </section>
 
-        <section id="usage">
-          <h2>Use it in React</h2>
-          <p className="aside">Wrap the page in one provider and give each sticker a transparent image. Use a stable <code>id</code> to remember its position. The package isn’t published yet.</p>
-          <pre className="code" tabIndex={0}><code>{USAGE}</code></pre>
-        </section>
+        <Usage />
 
         <footer className="foot">
           <div className="foot-stickers">

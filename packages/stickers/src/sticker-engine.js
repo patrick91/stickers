@@ -601,9 +601,14 @@ export class StickerEngine {
     this._tick = this._tick.bind(this);
     if (!gl) return;
     document.body.append(cv, ct);
-    this._initGL();
-    this._listen();
-    this.invalidate();
+    try {
+      this._initGL();
+      this._listen();
+      this.invalidate();
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   destroy() {

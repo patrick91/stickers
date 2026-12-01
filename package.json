@@ -12,7 +12,7 @@
     "build:package": "npm run build --workspace @patrick91/stickers",
     "build": "npm run build:package && npm run build --workspace stickers-site",
     "dev": "npm run build:package && npm run dev --workspace stickers-site",
-    "check": "npm run build:package && npm run check --workspace stickers-site",
+    "check": "npm run build:package && npm run check --workspace @patrick91/stickers && npm run check --workspace stickers-site",
     "test": "npm run build:package && node --test",
     "deploy": "npm run build && wrangler deploy"
   },

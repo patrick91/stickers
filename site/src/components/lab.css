@@ -127,6 +127,12 @@ section { display: grid; gap: 1.5rem; }
 .materials span { max-width: 20ch; }
 .materials b { display: block; color: var(--ink); font-weight: 500; }
 
+.examples { display: grid; grid-template-columns: minmax(0, 1fr); }
+.examples details { min-width: 0; border-top: 1px solid var(--line); }
+.examples details:last-child { border-bottom: 1px solid var(--line); }
+.examples summary { padding: 0.85rem 0; cursor: pointer; font-weight: 600; }
+.examples details[open] .code { margin-bottom: 1rem; }
+
 .code {
   min-width: 0;
   background: var(--code-bg);
@@ -157,7 +163,7 @@ section { display: grid; gap: 1.5rem; }
   cursor: pointer;
 }
 .controls button:hover { border-color: var(--ink-soft); }
-:is(.controls button, .foot-credit a, .example-link, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.controls button, .foot-credit a, .example-link, .examples summary, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .controls button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
 .controls button:disabled { opacity: 0.5; cursor: default; }
 

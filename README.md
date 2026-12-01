@@ -1,8 +1,8 @@
-# Stickers for React
+# Peelable Stickers
 
-A React library for peelable stickers and the [interactive demo](https://stickers.patrick.wtf).
+A framework-agnostic WebGL2 library for peelable stickers and its [interactive demo](https://stickers.patrick.wtf). Start with the vanilla engine or use the Web Components, React, or Svelte adapter.
 
-- [`packages/stickers`](./packages/stickers): `@patrick91/stickers`, including the WebGL2 engine and TypeScript declarations.
+- [`packages/stickers`](./packages/stickers): `@patrick91/stickers`, with the WebGL2 engine, framework adapters, and TypeScript declarations.
 - [`site`](./site): a static Astro demo that consumes the workspace package. The artwork used by the demo isn't bundled in the npm package.
 
 ## Develop
@@ -21,10 +21,10 @@ The package is **not published to npm**. To try it in another React app, pack it
 
 ```sh
 npm pack --workspace @patrick91/stickers
-npm install /path/to/stickers/patrick91-stickers-0.1.0.tgz
+npm install /path/to/stickers/patrick91-stickers-0.2.0.tgz
 ```
 
-See the [package README](./packages/stickers/README.md) for usage and the component API.
+See the [package README](./packages/stickers/README.md) for usage and the API for each integration.
 
 The project-logo sticker sheets use SVGs from [Devicon v2.18.0](https://github.com/devicons/devicon/tree/v2.18.0) (commit `ff435a0fff0391aefbf70d63a3fe7cfe64f82df0`). The original file names and [Devicon license](./site/public/stickers/projects/LICENSE.txt) are kept alongside the SVGs. The logos are trademarks of their respective owners and are shown to identify the projects.
 

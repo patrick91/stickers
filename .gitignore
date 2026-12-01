@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .astro/
+.svelte-kit/
 .wrangler/
 .env*
 .dev.vars*

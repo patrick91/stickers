@@ -1,0 +1,99 @@
+export type StickerFinishName =
+  | 'gloss' | 'vinyl' | 'matte'
+  | 'holo' | 'transparent' | 'glitter' | 'mirror' | 'pixie' | 'brushed' | 'prismatic' | 'reflective' | 'kraft' | 'glow'
+  | 'low-tack' | 'hi-tack';
+
+/** A named material, or one of them adjusted: `{ base: 'mirror', gloss: 0.6 }`. */
+export type StickerFinish =
+  | StickerFinishName
+  | {
+      base?: StickerFinishName;
+      /** Strength of the laminate's reflections. 1 is gloss vinyl. */
+      gloss?: number;
+      grain?: number;
+      /** 0 lifts easily and leaves no mark, 0.5 is ordinary vinyl, 1 clings and leaves more behind. */
+      tack?: number;
+    };
+
+/** `contour` follows the artwork's own outline; the others fill the artwork's box. */
+export type StickerCut = 'contour' | 'circle' | 'rect' | 'rounded';
+
+export interface StickerOptions {
+  /** A loaded image, canvas or bitmap with a transparent background. */
+  image: HTMLImageElement | HTMLCanvasElement | ImageBitmap;
+  /** Width of the artwork in CSS px. Also decides the texture resolution. */
+  width: number;
+  /** Element whose centre is the sticker's home. Its rendered width sets the sticker's scale. */
+  anchor?: HTMLElement | null;
+  /** Home position in document px, when there is no anchor. */
+  x?: number;
+  y?: number;
+  /** Degrees. */
+  rotation?: number;
+  /** Width of the white die-cut border in px. Default 7; 0 for artwork that brings its own. */
+  border?: number;
+  finish?: StickerFinish;
+  cut?: StickerCut;
+  /** Needed for `persist`: stickers with an id remember where the visitor left them. */
+  id?: string;
+  /** Starting offset from home: [dx, dy, extra rotation in degrees]. */
+  offset?: [number, number, number?];
+  /** RGB 0..1 of the vinyl and of the adhesive side. */
+  paper?: [number, number, number];
+  back?: [number, number, number];
+}
+
+export interface EngineOptions {
+  /** Direction to the light: x right, y down, z towards the viewer. */
+  light?: [number, number, number];
+  /** Shadow offset in px per px of height. */
+  shadowSlope?: [number, number];
+  /** Shadow opacity, 0..1. Raise it on dark pages. Default 0.55. */
+  shadow?: number;
+  maxDpr?: number;
+  /** Fraction of a sticker that must be peeled before it comes off. Default 0.74. */
+  detachAt?: number;
+  liftHeight?: number;
+  /** An edge lifts towards a hovering mouse. Default true. */
+  hoverPeel?: boolean;
+  /** ms a finger must rest on a sticker before it grabs, so swipes still scroll. Default 170. */
+  touchHold?: number;
+  zIndex?: number;
+  /** px the canvas extends above and below the viewport. Default 240. */
+  overscan?: number;
+  /** localStorage key under which sticker positions are remembered. */
+  persist?: string | null;
+  /** Strength of the faint ghost a sticker leaves where it was first stuck. Default 1; 0 turns it off. */
+  residue?: number;
+}
+
+export class Sticker {
+  readonly id: string | null;
+  readonly state: 'idle' | 'peel' | 'held' | 'fly';
+  /** Centre in document px. */
+  readonly x: number;
+  readonly y: number;
+  /** Offset from home: [dx, dy, extra rotation in degrees]. */
+  readonly offset: [number, number, number];
+  setImage(image: StickerOptions['image']): void;
+}
+
+export class StickerEngine {
+  constructor(options?: EngineOptions);
+  /** False when WebGL2 is unavailable; nothing is drawn and add() must not be called. */
+  readonly ok: boolean;
+  readonly stickers: Sticker[];
+  readonly opts: Required<EngineOptions>;
+  onHover: ((sticker: Sticker | null) => void) | null;
+  /** Called after a visitor moves a sticker. */
+  onChange: ((sticker: Sticker) => void) | null;
+  add(options: StickerOptions): Sticker;
+  remove(sticker: Sticker): void;
+  /** Fly one sticker, or all of them, back home. */
+  reset(sticker?: Sticker): void;
+  /** Tip every sticker back and separate its layers. */
+  setExploded(on: boolean): void;
+  /** Ask for a redraw, e.g. after changing `opts.shadow`. */
+  invalidate(): void;
+  destroy(): void;
+}

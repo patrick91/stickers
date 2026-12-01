@@ -1,0 +1,26 @@
+---
+import { Lab } from '../components/Lab';
+import '../components/lab.css';
+
+const description = 'Peelable, draggable stickers for React. Try fourteen finishes and pull a sticker right off the page.';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content="Stickers for React" />
+    <meta property="og:description" content={description} />
+    <link rel="canonical" href={Astro.site} />
+    <link rel="icon" href="/stickers/strawberry.svg" type="image/svg+xml" />
+    <title>Stickers for React</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  </head>
+  <body>
+    <Lab client:load />
+  </body>
+</html>

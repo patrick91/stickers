@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;900&family=Titan+One&family=Bagel+Fat+One&family=Bangers&family=JetBrains+Mono:wght@800&family=Archivo+Black&family=IBM+Plex+Mono:wght@600&family=Permanent+Marker&display=swap">
+<script src="wordmark.js"></script><script src="art.js"></script><script src="variants.js"></script><script src="swiss.js"></script>
+<script>
+window.run = async () => {
+  await Promise.all(['112px "Titan One"', '42px "Archivo Black"', '600 13px "IBM Plex Mono"', '54px "Permanent Marker"', '118px "Bagel Fat One"', '128px Bangers', '800 40px "JetBrains Mono"', '900 100px "Inter Tight"', '700 15px "Inter Tight"', '600 11px "Inter Tight"', '500 11px "Inter Tight"'].map((f) => document.fonts.load(f)));
+  const ok = ['112px "Titan One"', '42px "Archivo Black"', '600 13px "IBM Plex Mono"', '54px "Permanent Marker"', '118px "Bagel Fat One"', '128px Bangers', '800 40px "JetBrains Mono"', '900 100px "Inter Tight"', '700 15px "Inter Tight"', '600 11px "Inter Tight"', '500 11px "Inter Tight"'].map((f) => document.fonts.check(f));
+  const out = {}; for (const k in ART) out[k] = ART[k]().toDataURL('image/png');
+  return { ok, out };
+};
+</script>

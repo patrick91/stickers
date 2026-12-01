@@ -1,0 +1,35 @@
+{
+  "name": "@patrick91/stickers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Peelable, draggable WebGL stickers for React.",
+  "license": "UNLICENSED",
+  "homepage": "https://stickers.patrick.wtf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/patrick91/stickers.git",
+    "directory": "packages/stickers"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/copy-engine.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0"
+  }
+}

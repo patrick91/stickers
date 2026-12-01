@@ -1,0 +1,39 @@
+# Stickers for React
+
+A React library for peelable stickers and the [interactive demo](https://stickers.patrick.wtf).
+
+- [`packages/stickers`](./packages/stickers): `@patrick91/stickers`, including the WebGL2 engine and TypeScript declarations.
+- [`site`](./site): a static Astro demo that consumes the workspace package. The artwork used by the demo isn't bundled in the npm package.
+
+## Develop
+
+Use Node.js 22.12 or later.
+
+```sh
+npm ci
+npm run dev
+npm run check
+npm test
+npm run build
+```
+
+The package is **not published to npm**. To try it in another React app, pack it locally and install that file from the other app:
+
+```sh
+npm pack --workspace @patrick91/stickers
+npm install /path/to/stickers/patrick91-stickers-0.1.0.tgz
+```
+
+See the [package README](./packages/stickers/README.md) for usage and the component API.
+
+The demo's sticker artwork sources are in `site/art`. To regenerate the PNGs with Chromium, install Playwright locally without adding it as a dependency:
+
+```sh
+npm install --no-save --workspace stickers-site playwright
+npx playwright install chromium
+node site/art/export.cjs
+```
+
+## Deploy the site
+
+With Wrangler authenticated to the Cloudflare account that owns `patrick.wtf`, run `npm run deploy`. It builds the static site and deploys it as Workers Static Assets. Wrangler's custom domain configuration handles the DNS record and TLS for `stickers.patrick.wtf`.

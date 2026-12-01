@@ -80,7 +80,7 @@ h2 {
   text-wrap: balance;
 }
 section { display: grid; gap: 1.5rem; }
-.eyebrow, .spec, .finishes span, .cuts span, .materials span {
+.eyebrow, .spec, .materials span {
   font: 500 0.74rem/1.5 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -101,22 +101,26 @@ section { display: grid; gap: 1.5rem; }
 .pile-b { right: 0; top: 55%; }
 .pile-c { left: 3%; bottom: 0; }
 
-.finishes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.5rem; }
-.finishes li { display: grid; gap: 1.5rem; justify-items: center; text-align: center; min-width: 0; }
-.finishes span { max-width: 22ch; }
-.finishes b { display: block; color: var(--ink); font-weight: 500; }
-
 .aside { color: var(--ink-soft); max-width: 56ch; }
 .aside code { font: 500 0.9em var(--font-mono); color: var(--ink); }
-.cuts { list-style: none; padding: 0; margin-top: 1rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3rem 1.5rem; align-items: end; }
-.cuts li { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; justify-items: center; text-align: center; min-width: 0; }
-.cuts li.wide { grid-column: span 3; }
-.cuts b { display: block; color: var(--ink); font-weight: 500; }
-.cuts span { overflow-wrap: anywhere; }
-.cuts.swiss { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-.cuts.swiss li { grid-column: span 3; }
-.cuts.swiss li.wide { grid-column: span 6; }
-.cuts.swiss li.full { grid-column: span 12; }
+.project-sheet {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(2rem, 5vw, 3rem) 1rem;
+}
+.project-sheet li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  text-align: center;
+  font-weight: 600;
+}
 
 .materials { list-style: none; padding: 0; margin-top: 1rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3rem 1.5rem; }
 .materials li { display: grid; gap: 1.3rem; justify-items: center; align-content: start; text-align: center; min-width: 0; }
@@ -136,7 +140,9 @@ section { display: grid; gap: 1.5rem; }
 
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; border-top: 1px solid var(--line); padding-top: 2.5rem; }
 .foot-stickers { display: flex; align-items: center; gap: 1.6rem; }
-.spec a, .example-link { color: var(--ink); text-underline-offset: 0.2em; }
+.foot-credit { display: grid; gap: 0.5rem; }
+.logo-credit { color: var(--ink-soft); max-width: 40ch; }
+.spec a, .logo-credit a, .example-link { color: var(--ink); text-underline-offset: 0.2em; }
 .example-link { font-weight: 600; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .controls button {
@@ -151,18 +157,16 @@ section { display: grid; gap: 1.5rem; }
   cursor: pointer;
 }
 .controls button:hover { border-color: var(--ink-soft); }
-:is(.controls button, .spec a, .example-link, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.controls button, .foot-credit a, .example-link, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .controls button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
 .controls button:disabled { opacity: 0.5; cursor: default; }
 
 @media (max-width: 720px) {
   .split { grid-template-columns: minmax(0, 1fr); }
   .pile { min-height: 23rem; max-width: 22rem; }
-  .finishes { grid-template-columns: minmax(0, 1fr); }
   .materials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cuts { grid-template-columns: minmax(0, 1fr); }
-  .cuts.swiss { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cuts li, .cuts li.wide { grid-column: auto; }
-  .cuts.swiss li { grid-column: auto; }
-  .cuts.swiss li.wide, .cuts.swiss li.full { grid-column: span 2; }
+  .project-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 470px) {
+  .project-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

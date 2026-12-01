@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers';
 import type { StickerFinishName } from '@patrick91/stickers';
+import { ProjectSheets } from './ProjectSheets';
 
 const STICKERS = '/stickers';
 
@@ -20,14 +21,6 @@ export function Page() {
   );
 }`;
 
-const CUTS = [
-  { id: 'cut-stacked', file: 'patrick-wtf-stacked', name: 'Stacked', w: 230, h: 115, rotate: 4, finish: 'gloss', border: 7, wide: false },
-  { id: 'cut-burst', file: 'patrick-wtf-burst', name: 'Comic burst', w: 215, h: 167, rotate: -5, finish: 'gloss', border: 7, wide: false },
-  { id: 'cut-nametag', file: 'patrick-wtf-nametag', name: 'Name tag', w: 205, h: 136, rotate: 3, finish: 'matte', border: 5, wide: false },
-  { id: 'cut-terminal', file: 'patrick-wtf-terminal', name: 'Terminal', w: 300, h: 111, rotate: -2, finish: 'gloss', border: 5, wide: true },
-  { id: 'cut-foil', file: 'patrick-wtf-foil', name: 'Foil', w: 340, h: 87, rotate: 2, finish: 'holo', border: 7, wide: true },
-] as const;
-
 const MATERIALS: { finish: StickerFinishName; name: string; note: string }[] = [
   { finish: 'gloss', name: 'Vinyl', note: 'white, gloss laminate' },
   { finish: 'holo', name: 'Holographic', note: 'colour that drifts as you move' },
@@ -44,17 +37,6 @@ const MATERIALS: { finish: StickerFinishName; name: string; note: string }[] = [
   { finish: 'low-tack', name: 'Low-tack vinyl', note: 'lifts easily, leaves no mark' },
   { finish: 'hi-tack', name: 'Hi-tack vinyl', note: 'clings, leaves more behind' },
 ];
-
-const SWISS = [
-  { key: 'red', name: 'Red field', w: 150, h: 200, finish: 'matte', border: 5, span: '' },
-  { key: 'vertical', name: 'On end', w: 125, h: 200, finish: 'matte', border: 5, span: '' },
-  { key: 'p', name: 'Big p', w: 160, h: 160, finish: 'matte', border: 5, span: '' },
-  { key: 'arcs', name: 'Rings', w: 170, h: 170, finish: 'matte', border: 5, span: '' },
-  { key: 'diagonal', name: 'Diagonal', w: 160, h: 160, finish: 'matte', border: 5, span: '' },
-  { key: 'dots', name: 'Dot grid', w: 150, h: 172, finish: 'matte', border: 5, span: '' },
-  { key: 'sign', name: 'Sign', w: 330, h: 103, finish: 'matte', border: 5, span: 'wide' },
-  { key: 'mark', name: 'Mark', w: 370, h: 86, finish: 'gloss', border: 7, span: 'full' },
-] as const;
 
 function shadowForTheme() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shadow-strength')) || 0.55;
@@ -109,31 +91,7 @@ export function Lab() {
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
         </header>
 
-        <section>
-          <h2>More cuts of patrick.wtf</h2>
-          <p className="aside">Five other takes on the main sticker. Each uses a different PNG; swap the artwork by changing <code>src</code>.</p>
-          <ul className="cuts" role="list">
-            {CUTS.map((cut) => (
-              <li key={cut.id} className={cut.wide ? 'wide' : undefined}>
-                <Sticker id={cut.id} src={`${STICKERS}/${cut.file}.png`} width={cut.w} height={cut.h} rotate={cut.rotate} finish={cut.finish} border={cut.border} alt={`patrick.wtf, ${cut.name.toLowerCase()} version`} />
-                <span><b>{cut.name}</b>{cut.file}.png &middot; {cut.finish}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section>
-          <h2>The Swiss cuts</h2>
-          <p className="aside">Eight more, after the International Typographic Style: one grotesque, a grid, and nothing but red, black and paper white. Set in Inter Tight, standing in for Helvetica. Each is <code>patrick-wtf-swiss-&#8230;.png</code> in the kit.</p>
-          <ul className="cuts swiss" role="list">
-            {SWISS.map((cut) => (
-              <li key={cut.key} className={cut.span || undefined}>
-                <Sticker id={`swiss-${cut.key}`} src={`${STICKERS}/patrick-wtf-swiss-${cut.key}.png`} width={cut.w} height={cut.h} finish={cut.finish} border={cut.border} alt={`patrick.wtf, Swiss ${cut.name.toLowerCase()} version`} />
-                <span><b>{cut.name}</b>swiss-{cut.key} &middot; {cut.finish}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ProjectSheets />
 
         <section className="split">
           <div className="copy">
@@ -172,7 +130,10 @@ export function Lab() {
             <Sticker id="seal" src={`${STICKERS}/seal.png`} width={132} height={132} rotate={-10} border={5} alt="Works on my machine, certified" />
             <Sticker id="floppy" src={`${STICKERS}/floppy.png`} width={104} height={109} rotate={6} alt="Floppy disk labelled ctrl + S" />
           </div>
-          <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
+          <div className="foot-credit">
+            <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
+            <p className="logo-credit">Project logos via <a href="https://github.com/devicons/devicon/tree/v2.18.0">Devicon</a>. Trademarks belong to their respective owners.</p>
+          </div>
         </footer>
       </main>
     </StickerProvider>

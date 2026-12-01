@@ -26,7 +26,9 @@ npm install /path/to/stickers/patrick91-stickers-0.1.0.tgz
 
 See the [package README](./packages/stickers/README.md) for usage and the component API.
 
-The demo's sticker artwork sources are in `site/art`. To regenerate the PNGs with Chromium, install Playwright locally without adding it as a dependency:
+The project-logo sticker sheets use SVGs from [Devicon v2.18.0](https://github.com/devicons/devicon/tree/v2.18.0) (commit `ff435a0fff0391aefbf70d63a3fe7cfe64f82df0`). The original file names and [Devicon license](./site/public/stickers/projects/LICENSE.txt) are kept alongside the SVGs. The logos are trademarks of their respective owners and are shown to identify the projects.
+
+The demo's original sticker artwork sources are in `site/art`. To regenerate the PNGs with Chromium, install Playwright locally without adding it as a dependency:
 
 ```sh
 npm install --no-save --workspace stickers-site playwright

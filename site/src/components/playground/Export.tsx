@@ -47,6 +47,9 @@ export function Export({ sticker, settings }: { sticker: PreviewProps; settings:
       <p className={status === 'selected' ? 'wb-copy-hint' : 'wb-sr-only'} role="status">
         {status === 'copied' ? 'Code copied to the clipboard.' : status === 'selected' ? 'Code selected. Use your browser’s copy command.' : ''}
       </p>
+      {sticker.finish === 'mirror' && (
+        <p className="wb-code-note">The snippet uses the built-in reflection. To supply your own, call <code>engine.setMirrorSource(source)</code>.</p>
+      )}
       <p className="wb-code-note">
         <a href={sticker.src} download>Download the artwork</a> and save it at the path in the snippet. The package isn’t published to npm yet.
       </p>

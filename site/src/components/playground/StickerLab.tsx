@@ -5,6 +5,8 @@ import type { PeelOptions, Settings } from '../../lib/playground';
 import { Controls } from './Controls';
 import { Export } from './Export';
 import { Preview } from './Preview';
+import { WebcamMirror } from './WebcamMirror';
+import { useWebcamMirror } from './webcam';
 
 function LivePeelOptions({ shadow, residue, hoverPeel, detachAt, touchHold }: PeelOptions) {
   const engine = useStickers();
@@ -18,18 +20,32 @@ function LivePeelOptions({ shadow, residue, hoverPeel, detachAt, touchHold }: Pe
 
 function Workbench() {
   const engine = useStickers();
+  const camera = useWebcamMirror(engine);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   // A width or border change rebuilds the outline. Let the controls and code update first.
   const preview = useDeferredValue(settings);
   function set<K extends keyof Settings>(name: K, value: Settings[K]) {
+    if (name === 'finish' && value !== 'mirror') camera.stop();
     setSettings(previous => previous[name] === value ? previous : { ...previous, [name]: value });
+  }
+
+  function showMirror() {
+    setSettings(previous => previous.finish === 'mirror' ? previous : {
+      ...previous, artwork: 'mirror-rim', finish: 'mirror', cut: 'circle', width: 228, rotate: 0, border: 0,
+    });
   }
 
   return (
     <div className="wb-workspace">
       <LivePeelOptions {...preview} />
-      <Preview sticker={stickerProps(preview)} />
-      <Controls settings={settings} set={set} reset={() => { setSettings(DEFAULT_SETTINGS); engine?.reset(); }} />
+      <Preview sticker={stickerProps(preview)}>
+        <WebcamMirror camera={camera} available={engine !== null} onLive={showMirror} />
+      </Preview>
+      <Controls settings={settings} set={set} reset={() => {
+        camera.stop();
+        setSettings(DEFAULT_SETTINGS);
+        engine?.reset();
+      }} />
       <Export sticker={stickerProps(settings)} settings={settings} />
     </div>
   );

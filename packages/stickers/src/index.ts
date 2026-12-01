@@ -3,6 +3,8 @@ export { createStickerEngine, mountSticker } from './mount-sticker.js';
 export type { StickerImageProps, StickerMountOptions } from './mount-sticker.js';
 export type {
   EngineOptions,
+  MirrorSource,
+  MirrorSourceOptions,
   Sticker as EngineSticker,
   StickerCut,
   StickerFinish,

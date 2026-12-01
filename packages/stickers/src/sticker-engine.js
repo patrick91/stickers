@@ -46,6 +46,8 @@ out vec4 fragColor;
 
 uniform sampler2D uArt;     // artwork, premultiplied
 uniform sampler2D uSdf;     // r: signed distance to die-cut edge (px, <0 inside), gb: outward gradient
+uniform sampler2D uMirror;  // optional, unpremultiplied reflection frame
+uniform vec3 uMirrorMap;    // source UV per local px on each axis, and horizontal direction (0 = off)
 uniform vec2 uSize;         // local size covered by the textures
 uniform vec3 uFold;         // fold line: n.xy (unit, points at the peeled side), offset
 uniform float uR;           // curl radius
@@ -164,7 +166,14 @@ vec3 stock(int kind, vec2 m, vec3 Nw, out vec3 glint) {
     float room = 0.5 + 0.5 * sin(hit.x * 0.0046 + 1.1 * sin(hit.y * 0.0042));
     // a sheet this thin is never flat, so some of the room's dark always lands on it somewhere
     float bow = 0.5 + 0.5 * sin(dot(m, vec2(0.013, 0.024)) + dot(hit, vec2(0.004, 0.0028)) + uSeed);
-    return mix(vec3(0.46, 0.51, 0.6), vec3(0.98, 0.99, 1.0), smoothstep(0.18, 0.82, 0.45 * room + 0.55 * bow));
+    vec3 chrome = mix(vec3(0.46, 0.51, 0.6), vec3(0.98, 0.99, 1.0), smoothstep(0.18, 0.82, 0.45 * room + 0.55 * bow));
+    if (uMirrorMap.z == 0.0) return chrome;
+    // An upright, cover-fit image for the flat part; the peel bends it towards the chrome.
+    vec2 uv = 0.5 + toPage(vL) * uMirrorMap.xy * 0.90 + toPage(Nw.xy) * 0.56;
+    uv.x = 0.5 + (uv.x - 0.5) * uMirrorMap.z;
+    float inset = min(min(uv.x, uv.y), 1.0 - max(uv.x, uv.y));
+    vec4 frame = texture(uMirror, uv);
+    return mix(chrome, frame.rgb * 0.95 + 0.015, frame.a * 0.96 * smoothstep(-0.06, 0.01, inset));
   }
   if (kind == 5) {                                         // pixie dust: fine shimmer over bands of pastel
     vec2 id = floor(m * 1.15);
@@ -608,6 +617,7 @@ export class StickerEngine {
     this.stickers = [];
     this.pointer = { cx: 0, cy: 0, x: 0, y: 0, type: 'mouse', seen: false };
     this.env = { x: 0, y: 0 };
+    this.mirror = { texture: null, source: null, width: 0, height: 0, flipX: false };
     this.active = null; this.hover = null; this.pointerId = null; this.pending = null;
     this.explode = 0; this.explodeTarget = 0;
     this.onHover = null; this.onChange = null;
@@ -651,7 +661,9 @@ export class StickerEngine {
     for (const off of this._off) off();
     this._off = [];
     if (this._ro) this._ro.disconnect();
+    this.mirror.source = null;
     if (this.gl) {
+      this.gl.deleteTexture(this.mirror.texture);
       for (const s of this.stickers) { this.gl.deleteTexture(s.texArt); this.gl.deleteTexture(s.texSdf); }
       const lose = this.gl.getExtension('WEBGL_lose_context');
       if (lose) lose.loseContext();
@@ -683,6 +695,19 @@ export class StickerEngine {
     const loc = gl.getAttribLocation(p, 'aPos');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.uniform1i(this.u.uArt, 0); gl.uniform1i(this.u.uSdf, 1);
+    gl.uniform1i(this.u.uMirror, 2);
+    this._maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const mirror = this.mirror;
+    mirror.texture = gl.createTexture();
+    mirror.width = mirror.height = 0;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, mirror.texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (mirror.source) this.setMirrorSource(mirror.source, { flipX: mirror.flipX });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
   }
@@ -753,6 +778,45 @@ export class StickerEngine {
     if (this.reduced) this.explode = this.explodeTarget;
     this._release(); this._setHover(null);
     this.invalidate();
+  }
+
+  /** Upload a caller-owned image or frame for the mirror material. No capture or playback here. */
+  setMirrorSource(source, { flipX = false } = {}) {
+    const gl = this.gl, mirror = this.mirror;
+    if (source === null) {
+      mirror.source = null;
+      if (mirror.width > 0 && this.ok && !gl.isContextLost()) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, mirror.texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      }
+      mirror.width = mirror.height = 0;
+      this.invalidate();
+      return true;
+    }
+
+    if (!this.ok || gl.isContextLost() || !mirror.texture) return false;
+    const width = source.videoWidth ?? source.naturalWidth ?? source.width;
+    const height = source.videoHeight ?? source.naturalHeight ?? source.height;
+    if (!width || !height || width > this._maxTextureSize || height > this._maxTextureSize
+        || source.complete === false || (source.videoWidth !== undefined && source.readyState < 2)) return false;
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, mirror.texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    try {
+      if (mirror.width === width && mirror.height === height) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      } else {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      }
+    } catch (_) {
+      // E.g. a tainted canvas or video served without CORS.
+      return false;
+    }
+    Object.assign(mirror, { source, width, height, flipX });
+    this.invalidate();
+    return true;
   }
 
   toFront(s) {
@@ -1168,6 +1232,17 @@ export class StickerEngine {
     gl.uniform2f(u.uSh, c * S[0] + n * S[1], -n * S[0] + c * S[1]);
     gl.uniform2f(u.uRot, c, n);
     gl.uniform4f(u.uFin, s.finish.gloss, s.finish.kind, s.finish.grain, s.showThrough);
+    if (s.finish.kind === 4) {
+      const { width, height, flipX } = this.mirror;
+      if (width) {
+        const w = s.w + 2 * s.border, h = s.h + 2 * s.border;
+        const ca = Math.abs(c), sa = Math.abs(n);
+        const cover = Math.max((ca * w + sa * h) / width, (sa * w + ca * h) / height);
+        gl.uniform3f(u.uMirrorMap, 1 / (width * cover), 1 / (height * cover), flipX ? -1 : 1);
+      } else {
+        gl.uniform3f(u.uMirrorMap, 0, 0, 0);
+      }
+    }
     gl.uniform1f(u.uGlow, 1 - smooth(0.15, 0.5, s.ground));
     gl.uniform1f(u.uTrim, s.trim ? 1 : 0);
     gl.uniform3fv(u.uPaper, s.paper);

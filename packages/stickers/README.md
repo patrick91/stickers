@@ -94,6 +94,20 @@ export function Page() {
 
 Inside a component beneath a provider, `const engine = useStickers()` gives you a readable store. Call `$engine?.reset()` or `$engine?.setExploded(true)`. Stickers accept `class` and `style` for layout.
 
+## Supply a mirror reflection
+
+The `mirror` finish reflects a built-in room by default. Supply a ready image, canvas, bitmap, or video frame to replace it for every mirror sticker on that engine:
+
+```js
+engine.setMirrorSource(canvas);                 // After drawing into a canvas
+engine.setMirrorSource(video, { flipX: true }); // For each ready camera frame
+engine.setMirrorSource(null);                   // Clear the frame and restore the built-in room
+```
+
+Use a same-origin or CORS-readable source. A return value of `false` means the frame was not uploaded. Call again as new frames arrive. The library never requests camera access, starts playback, or stops media tracks. Your app owns those steps. Get the engine from `useStickers()` in React, the `useStickers()` store in Svelte, or the provider element’s `engine` property in Web Components.
+
+The [webcam mirror lab](https://stickers.patrick.wtf/lab/#webcam-mirror) shows a live example.
+
 ## Common options
 
 Use one engine or provider per document. Give it a stable `persist` key and give each sticker a unique `id` if you want to remember positions. Provide artwork from the same origin or from a server that sends CORS headers (use `crossOrigin="anonymous"` on React/Svelte or `crossorigin="anonymous"` on a regular image).

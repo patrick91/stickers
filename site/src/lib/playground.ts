@@ -9,6 +9,7 @@ const demos: Artwork[] = [
   { id: 'hello', name: 'Hello, my name is Patrick', src: '/stickers/hello.png', aspect: 840 / 558 },
   { id: 'seal', name: 'Works on my machine', src: '/stickers/seal.png', aspect: 1 },
   { id: 'floppy', name: 'Floppy disk', src: '/stickers/floppy.png', aspect: 600 / 630 },
+  { id: 'mirror-rim', name: 'Mirror rim', src: '/stickers/mirror-rim.svg', aspect: 1 },
 ];
 
 function projectArtwork(projects: typeof FRONTEND | typeof BACKEND): Artwork[] {

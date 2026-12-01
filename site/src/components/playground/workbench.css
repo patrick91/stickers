@@ -16,6 +16,7 @@
   align-items: start;
 }
 .wb-preview, .wb-settings, .wb-export { min-width: 0; gap: 1rem; }
+.wb-preview { scroll-margin-top: 1rem; }
 .wb-settings, .wb-export { border-top: 1px solid var(--line); padding-top: 1rem; }
 .wb-heading, .wb-preview-tools {
   display: flex;
@@ -85,6 +86,39 @@
 }
 .wb-stage-hint { text-align: center; font-size: 0.9rem; padding-top: 0.45rem; }
 .wb-preview-tools .wb-field { display: flex; align-items: center; gap: 0.5rem; }
+.wb-camera {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  padding-block: 0.85rem;
+  border-block: 1px solid var(--line);
+}
+.wb-camera-copy { display: grid; gap: 0.1rem; }
+.wb-camera h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.wb-camera p { color: var(--ink-soft); font-size: 0.9rem; text-wrap: pretty; }
+.wb-camera-status { grid-column: 1 / -1; }
+.wb-camera[data-phase="live"] .wb-camera-status::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--focus);
+  margin-inline-end: 0.45rem;
+  vertical-align: 0.08em;
+}
+.wb-camera-video, .wb-camera-status:empty {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.wb-camera-video { object-fit: contain; }
 
 .wb-button, .wb-select select {
   box-sizing: border-box;
@@ -147,8 +181,9 @@
   .wb-fields { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 35rem) {
-  .wb-fields { grid-template-columns: minmax(0, 1fr); }
-  .wb-stage-hint, .wb-field > label, .wb-range label, .wb-check, .wb-select select, .wb-backing p, .wb-code-note { font-size: 1rem; }
+  .wb-fields, .wb-camera { grid-template-columns: minmax(0, 1fr); }
+  .wb-camera .wb-button { justify-self: start; }
+  .wb-stage-hint, .wb-field > label, .wb-range label, .wb-check, .wb-select select, .wb-backing p, .wb-code-note, .wb-camera p { font-size: 1rem; }
 }
 @media (pointer: coarse) {
   .wb-button, .wb-select select, .wb-formats span { min-height: 3rem; }

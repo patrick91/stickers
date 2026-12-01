@@ -18,6 +18,14 @@ export type StickerFinish =
 /** `contour` follows the artwork's own outline; the others fill the artwork's box. */
 export type StickerCut = 'contour' | 'circle' | 'rect' | 'rounded';
 
+/** A ready image or frame, served from the same origin or readable via CORS. */
+export type MirrorSource = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement | ImageBitmap;
+
+export interface MirrorSourceOptions {
+  /** Flip the source left to right, as for a front-facing camera. Defaults to false. */
+  flipX?: boolean;
+}
+
 export interface StickerOptions {
   /** A loaded image, canvas or bitmap with a transparent background. */
   image: HTMLImageElement | HTMLCanvasElement | ImageBitmap;
@@ -95,6 +103,12 @@ export class StickerEngine {
   reset(sticker?: Sticker): void;
   /** Tip every sticker back and separate its layers. */
   setExploded(on: boolean): void;
+  /**
+   * Upload a frame for the mirror finish. Call again when a video or canvas changes,
+   * or pass null to restore the built-in reflection. Returns false if the frame
+   * could not be uploaded. The caller owns playback, permissions and cleanup.
+   */
+  setMirrorSource(source: MirrorSource | null, options?: MirrorSourceOptions): boolean;
   /** Ask for a redraw, e.g. after changing `opts.shadow`. */
   invalidate(): void;
   destroy(): void;

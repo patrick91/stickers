@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Sticker, useStickers } from '@patrick91/stickers/react';
 import type { PreviewProps } from '../../lib/playground';
 import { SelectControl } from './Controls';
@@ -6,7 +7,7 @@ import { SelectControl } from './Controls';
 const SURFACES = ['Auto', 'Light', 'Dark'] as const;
 type Surface = typeof SURFACES[number];
 
-export function Preview({ sticker }: { sticker: PreviewProps }) {
+export function Preview({ sticker, children }: { sticker: PreviewProps; children?: ReactNode }) {
   const engine = useStickers();
   const area = useRef<HTMLDivElement>(null);
   const [surface, setSurface] = useState<Surface>('Auto');
@@ -26,7 +27,7 @@ export function Preview({ sticker }: { sticker: PreviewProps }) {
   }, [engine]);
 
   return (
-    <section className="wb-preview" aria-labelledby="wb-preview-title">
+    <section className="wb-preview" id="webcam-mirror" aria-labelledby="wb-preview-title">
       <div className="wb-stage" data-surface={surface}>
         <header className="wb-stage-top">
           <h2 className="eyebrow" id="wb-preview-title">Live preview</h2>
@@ -47,6 +48,7 @@ export function Preview({ sticker }: { sticker: PreviewProps }) {
           Return sticker
         </button>
       </div>
+      {children}
     </section>
   );
 }

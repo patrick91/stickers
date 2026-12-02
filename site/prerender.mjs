@@ -1,5 +1,5 @@
 // After `vite build`, fill each page's #root with its server-rendered HTML, so the text and
-// artwork are there before (or without) JavaScript. On the lab, src/render.tsx then hydrates it; the
+// artwork are there before (or without) JavaScript. On the lab and the docs, src/render.tsx then hydrates it; the
 // home page needs no React in the browser (src/home.ts).
 import { access, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,7 @@ import { createServer } from 'vite';
 const PAGES = {
   'dist/index.html': ['/src/components/Lab.tsx', 'Lab'],
   'dist/lab/index.html': ['/src/components/playground/StickerLab.tsx', 'StickerLab'],
+  'dist/docs/index.html': ['/src/components/Docs.tsx', 'Docs'],
 };
 
 const root = fileURLToPath(new URL('.', import.meta.url));

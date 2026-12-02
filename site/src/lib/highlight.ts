@@ -7,6 +7,8 @@ import type { Format } from './sticker-code.ts';
 refractor.register(markup);
 refractor.register(tsx);
 
-export function highlightCode(code: string, format: Format) {
-  return refractor.highlight(code, format === 'react' ? 'tsx' : 'markup');
+export type Language = 'tsx' | 'markup';
+
+export function highlightCode(code: string, format: Format, language: Language = format === 'react' ? 'tsx' : 'markup') {
+  return refractor.highlight(code, language);
 }

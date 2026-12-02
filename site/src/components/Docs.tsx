@@ -1,0 +1,356 @@
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Sticker, StickerProvider, useStickers } from '@patrick91/stickers/react';
+import type { StickerCut, StickerFinishName } from '@patrick91/stickers';
+import { MATERIALS } from '../lib/catalog';
+import { CUTS } from '../lib/playground';
+import { engineAccess, engineSnippet, setupSnippet, stickerSnippet } from '../lib/docs-code';
+import type { Value } from '../lib/docs-code';
+import {
+  ApplyEngineOptions, Choice, Code, Demo, ENGINE_DEFAULTS, EngineOptionsContext, FrameworkContext, FrameworkPicker,
+  Range, Toggle, useEngineOptions, useFramework, useFrameworkChoice,
+} from './docs/ui';
+import type { DemoEngineOptions } from './docs/ui';
+
+// The docs page: every option with a live sticker to try it on, and its code in the framework the
+// reader picked at the top. One engine draws every sticker on the page, as the docs recommend.
+
+const PLANET = '/stickers/planet.webp';
+const logo = (name: string) => `/stickers/projects/${name}.svg`;
+
+const NAV: [group: string, items: [id: string, label: string][]][] = [
+  ['Getting started', [['install', 'Install'], ['setup', 'Set up']]],
+  ['Sticker options', [['finish', 'finish'], ['cut', 'cut'], ['border', 'border'], ['fill-holes', 'fillHoles'], ['rotate', 'rotate'], ['width', 'width'], ['custom-finish', 'Custom finishes']]],
+  ['Engine options', [
+    ['shadow', 'shadow'], ['residue', 'residue'], ['hover-peel', 'hoverPeel'], ['touch-hold', 'touchHold'], ['detach-at', 'detachAt'],
+    ['lift-height', 'liftHeight'], ['light', 'light'], ['shadow-slope', 'shadowSlope'], ['gyroscope', 'gyroscope'], ['max-dpr', 'maxDpr'],
+    ['persist', 'persist'], ['z-index', 'zIndex, overscan'],
+  ]],
+  ['Engine methods', [['reset', 'reset()'], ['set-exploded', 'setExploded()'], ['mirror', 'setMirrorSource()']]],
+  ['Notes', [['accessibility', 'Accessibility'], ['performance', 'Performance']]],
+];
+
+function Section({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
+  return <section id={id} className="docs-section"><h3>{title}</h3>{children}</section>;
+}
+
+function Option({ id, name, fallback, children }: { id: string; name: string; fallback: string; children: ReactNode }) {
+  return (
+    <Section id={id} title={<><code>{name}</code><span className="docs-default">Default {fallback}</span></>}>
+      {children}
+    </Section>
+  );
+}
+
+function useSnippet(props: [string, Value][]) {
+  return stickerSnippet(useFramework(), props);
+}
+
+function FinishDemo() {
+  const [finish, setFinish] = useState<StickerFinishName>('holo');
+  const code = useSnippet([['src', PLANET], ['width', 200], ['finish', finish]]);
+  return (
+    <Demo code={code} hint={finish === 'glow' ? 'Switch to dark mode to see it glow.' : undefined}
+      controls={<Choice label="finish" options={MATERIALS.map(({ finish, name }) => [finish, name] as const)} value={finish} onChange={setFinish} />}>
+      <Sticker src={PLANET} width={200} finish={finish} alt="Ringed planet" />
+    </Demo>
+  );
+}
+
+function CutDemo() {
+  const [cut, setCut] = useState<StickerCut>('circle');
+  const code = useSnippet([['src', logo('react-original')], ['width', 150], ['cut', cut]]);
+  return (
+    <Demo code={code} controls={<Choice label="cut" options={Object.entries(CUTS) as [StickerCut, string][]} value={cut} onChange={setCut} />}>
+      <Sticker src={logo('react-original')} width={150} cut={cut} alt="React" />
+    </Demo>
+  );
+}
+
+function BorderDemo() {
+  const [border, setBorder] = useState(12);
+  const code = useSnippet([['src', logo('svelte-original')], ['width', 150], ['border', border]]);
+  return (
+    <Demo code={code} controls={<Range label="border" value={border} min={0} max={20} units="px" onChange={setBorder} />}>
+      <Sticker src={logo('svelte-original')} width={150} border={border} alt="Svelte" />
+    </Demo>
+  );
+}
+
+function FillHolesDemo() {
+  const [fillHoles, setFillHoles] = useState(false);
+  const code = useSnippet([['src', logo('graphql-plain')], ['width', 170], ['fillHoles', fillHoles]]);
+  return (
+    <Demo code={code} controls={<Toggle label="fillHoles" checked={fillHoles} onChange={setFillHoles} />}>
+      <Sticker src={logo('graphql-plain')} width={170} fillHoles={fillHoles} alt="GraphQL" />
+    </Demo>
+  );
+}
+
+function RotateDemo() {
+  const [rotate, setRotate] = useState(-12);
+  const code = useSnippet([['src', '/stickers/hello.webp'], ['width', 220], ['rotate', rotate]]);
+  return (
+    <Demo code={code} controls={<Range label="rotate" value={rotate} min={-45} max={45} units="°" onChange={setRotate} />}>
+      <Sticker src="/stickers/hello.webp" width={220} rotate={rotate} alt="Hello, my name is Patrick" />
+    </Demo>
+  );
+}
+
+function WidthDemo() {
+  const [width, setWidth] = useState(140);
+  const code = useSnippet([['src', '/stickers/seal.webp'], ['width', width]]);
+  return (
+    <Demo code={code} controls={<Range label="width" value={width} min={60} max={240} step={10} units="px" onChange={setWidth} />}>
+      <Sticker src="/stickers/seal.webp" width={width} alt="Works on my machine, certified" />
+    </Demo>
+  );
+}
+
+const BASES = ['gloss', 'matte', 'holo', 'mirror', 'glitter', 'brushed'] as const;
+// Each base finish's own gloss and grain (sticker-engine.js), so the sliders start where it does.
+const BASE_VALUES: Record<typeof BASES[number], { gloss: number; grain: number }> = {
+  gloss: { gloss: 1, grain: 0.012 },
+  matte: { gloss: 0.16, grain: 0.04 },
+  holo: { gloss: 0.85, grain: 0.01 },
+  mirror: { gloss: 1.3, grain: 0 },
+  glitter: { gloss: 0.7, grain: 0.01 },
+  brushed: { gloss: 0.45, grain: 0.012 },
+};
+
+function CustomFinishDemo() {
+  const [finish, setFinish] = useState({ base: 'holo' as typeof BASES[number], ...BASE_VALUES.holo, tack: 0.5 });
+  const code = useSnippet([['src', '/stickers/strawberry.svg'], ['width', 160], ['finish', finish]]);
+  return (
+    <Demo code={code} controls={<>
+      <Choice label="base" options={BASES.map(base => [base, base] as const)} value={finish.base}
+        onChange={base => setFinish({ ...finish, base, ...BASE_VALUES[base] })} />
+      <Range label="gloss" value={finish.gloss} min={0} max={1.5} step={0.05} onChange={gloss => setFinish({ ...finish, gloss })} />
+      <Range label="grain" value={finish.grain} min={0} max={0.1} step={0.005} onChange={grain => setFinish({ ...finish, grain })} />
+      <Range label="tack" value={finish.tack} min={0} max={1} step={0.05} onChange={tack => setFinish({ ...finish, tack })} />
+    </>}>
+      <Sticker src="/stickers/strawberry.svg" width={160} border={0} finish={finish} alt="Strawberry GraphQL logo" />
+    </Demo>
+  );
+}
+
+function EngineOption<K extends keyof DemoEngineOptions>({ name, art, hint, control }: {
+  name: K;
+  art: string;
+  hint?: ReactNode;
+  control: (value: DemoEngineOptions[K], set: (value: DemoEngineOptions[K]) => void) => ReactNode;
+}) {
+  const [options, set] = useEngineOptions();
+  const code = engineSnippet(useFramework(), [[name, options[name] as Value]]);
+  return (
+    <Demo code={code} hint={hint} controls={control(options[name], value => set(name, value))}>
+      <Sticker src={logo(art)} width={130} alt="" />
+    </Demo>
+  );
+}
+
+const vector = (labels: string[], value: readonly number[], set: (value: number[]) => void, min: number, max: number) => labels.map((label, i) => (
+  <Range key={label} label={label} value={value[i]} min={min} max={max} step={0.02}
+    onChange={next => set(value.map((old, j) => j === i ? next : old))} />
+));
+
+function Methods() {
+  const engine = useStickers();
+  const format = useFramework();
+  const [exploded, setExploded] = useState(false);
+  useEffect(() => { engine?.setExploded(exploded); }, [engine, exploded]);
+  return (
+    <>
+      <Section id="reset" title={<code>reset(sticker?)</code>}>
+        <p>Flies one sticker, or all of them, back home, and forgets where the visitor left them. Peel this one off, drop it somewhere, then press the button in the corner.</p>
+        <Demo code={engineAccess(format, 'engine.reset();')}>
+          <Sticker src="/stickers/floppy.webp" width={130} alt="Floppy disk labelled ctrl + S" />
+        </Demo>
+      </Section>
+      <Section id="set-exploded" title={<code>setExploded(on)</code>}>
+        <p>Tips every sticker on the page back and pulls its layers apart: artwork, stock, adhesive and shadow.</p>
+        <Demo code={engineAccess(format, `engine.setExploded(${exploded});`)}
+          controls={<Toggle label="Exploded" checked={exploded} onChange={setExploded} />}>
+          <Sticker src="/stickers/seal.webp" width={150} alt="" />
+        </Demo>
+      </Section>
+      <Section id="mirror" title={<code>setMirrorSource(source, options?)</code>}>
+        <p>The <code>mirror</code> finish reflects a built-in room. Pass a ready image, canvas, bitmap or video frame to reflect that instead, and <code>null</code> to go back to the room. The library never asks for the camera: your app starts it and calls this for each frame. The <a href="/lab/#webcam-mirror">sticker lab</a> has a live webcam version.</p>
+        <Demo code={engineAccess(format, 'engine.setMirrorSource(video, { flipX: true });')}>
+          <Sticker src="/stickers/mirror-rim.svg" width={180} finish="mirror" cut="circle" border={0} alt="" />
+        </Demo>
+      </Section>
+    </>
+  );
+}
+
+function Sidebar() {
+  const [active, setActive] = useState('install');
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.find(entry => entry.isIntersecting);
+      if (visible) setActive(visible.target.id);
+    }, { rootMargin: '-10% 0px -80% 0px' });
+    document.querySelectorAll('.docs-section').forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <nav className="docs-sidebar" aria-label="Docs">
+      {NAV.map(([group, items]) => (
+        <div key={group}>
+          <p>{group}</p>
+          <ul>
+            {items.map(([id, label]) => (
+              <li key={id}><a href={`#${id}`} aria-current={active === id ? 'location' : undefined}>{label}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export function Docs() {
+  const [format, setFormat] = useFrameworkChoice();
+  const [engineOptions, setEngineOptions] = useState(ENGINE_DEFAULTS);
+  const setOption = <K extends keyof DemoEngineOptions>(name: K, value: DemoEngineOptions[K]) =>
+    setEngineOptions(previous => ({ ...previous, [name]: value }));
+
+  return (
+    <FrameworkContext.Provider value={format}>
+      <EngineOptionsContext.Provider value={[engineOptions, setOption]}>
+        <StickerProvider persist="stickers-docs">
+          <ApplyEngineOptions options={engineOptions} />
+          <main className="page docs">
+            <header className="docs-header">
+              <nav className="docs-nav"><a href="/">Stickers</a><a href="/lab/">Sticker lab</a></nav>
+              <h1>Docs</h1>
+              <p className="docs-lede">Every sticker on this page is live: peel it, then change its options below it. Pick your framework and the code follows.</p>
+              <FrameworkPicker value={format} onChange={setFormat} />
+            </header>
+            <Sidebar />
+            <article className="docs-content">
+              <h2>Getting started</h2>
+              <Section id="install" title="Install">
+                <pre className="code" tabIndex={0}><code>npm install @patrick91/stickers</code></pre>
+                <p>The package is ESM only and ships TypeScript declarations. Framework peers are optional: React 18.3 or 19, or Svelte 5, only if you use that adapter. Stickers need WebGL2 (Chrome and Edge 56, Firefox 51, Safari 15). Without it, and until the script runs, each sticker stays an ordinary image.</p>
+              </Section>
+              <Section id="setup" title="Set up">
+                <p>One provider owns the canvas every sticker is drawn on. Put it once around the page, and stickers anywhere inside it.</p>
+                <Code code={setupSnippet(format)} />
+                {format === 'js' && <p><code>createStickerEngine()</code> returns <code>null</code> outside the browser or without WebGL2, and <code>mountSticker()</code> then does nothing. It waits for the image to load, and returns a cleanup function.</p>}
+                {format === 'elements' && <p>Put an ordinary <code>img</code> directly in each <code>peel-sticker</code>, or in a <code>picture</code> to offer AVIF with a fallback. Registration is safe to import during server rendering.</p>}
+              </Section>
+
+              <h2>Sticker options</h2>
+              <Option id="finish" name="finish" fallback="'gloss'">
+                <p>The surface material. Fourteen are built in; <code>vinyl</code> is another name for <code>gloss</code>.</p>
+                <FinishDemo />
+              </Option>
+              <Option id="cut" name="cut" fallback="'contour'">
+                <p>How the sticker is cut out: following the artwork, or as a circle, rectangle or rounded rectangle around it.</p>
+                <CutDemo />
+              </Option>
+              <Option id="border" name="border" fallback="7">
+                <p>The white die-cut border, in pixels. Use <code>0</code> for artwork that brings its own.</p>
+                <BorderDemo />
+              </Option>
+              <Option id="fill-holes" name="fillHoles" fallback="false">
+                <p>For contour cuts, backs the gaps the artwork encloses with stock, so they don't show the page through. The printed artwork doesn't change.</p>
+                <FillHolesDemo />
+              </Option>
+              <Option id="rotate" name="rotate" fallback="0">
+                <p>The angle the sticker is first stuck at, in degrees. <code>mountSticker()</code> calls it <code>rotation</code>.</p>
+                <RotateDemo />
+              </Option>
+              <Option id="width" name="width" fallback="the image's width">
+                <p>How wide the sticker is, in pixels. The engine also draws its texture, and its border, at this size. Leave it out and the sticker takes the width your CSS gives it, or else the image file's own width.</p>
+                <p>Give a width, here or in CSS, when you can: until the image loads, a sticker without one takes no space, and the page moves when it arrives. If the layout makes the box narrower than the width, the whole sticker shrinks to fit.</p>
+                <WidthDemo />
+              </Option>
+              <Section id="custom-finish" title="Custom finishes">
+                <p>Instead of a name, pass an object that adjusts one of the finishes. <code>gloss</code> is the strength of the laminate's reflections, <code>grain</code> of the surface texture, and <code>tack</code> how hard it is to lift and how much it leaves behind. Web Components take named finishes only.</p>
+                <CustomFinishDemo />
+              </Section>
+
+              <h2>Engine options</h2>
+              <p className="docs-note">These belong to the provider, so they change every sticker on this page. Providers read them once, when they mount; to change one later, assign it on <code>engine.opts</code> and call <code>engine.invalidate()</code>.</p>
+              <Option id="shadow" name="shadow" fallback="0.55">
+                <p>Shadow opacity, 0 to 1. Raise it on dark pages.</p>
+                <EngineOption name="shadow" art="vuejs-original" control={(value, set) => <Range label="shadow" value={value} min={0} max={1} step={0.05} onChange={set} />} />
+              </Option>
+              <Option id="residue" name="residue" fallback="1">
+                <p>Strength of the faint ghost a sticker leaves where it was first stuck. Peel this one off to see it; <code>0</code> turns it off.</p>
+                <EngineOption name="residue" art="astro-original" control={(value, set) => <Range label="residue" value={value} min={0} max={2} step={0.1} onChange={set} />} />
+              </Option>
+              <Option id="hover-peel" name="hoverPeel" fallback="true">
+                <p>Lifts the edge nearest a hovering mouse, to show the sticker can be peeled.</p>
+                <EngineOption name="hoverPeel" art="nextjs-original" control={(value, set) => <Toggle label="hoverPeel" checked={value} onChange={set} />} />
+              </Option>
+              <Option id="touch-hold" name="touchHold" fallback="170">
+                <p>Milliseconds a finger must rest on a sticker before it grabs, so swipes still scroll the page. <code>0</code> grabs at once, but then a swipe that starts on a sticker can't scroll.</p>
+                <EngineOption name="touchHold" art="tailwindcss-original" hint="Try this one on a phone."
+                  control={(value, set) => <Range label="touchHold" value={value} min={0} max={600} step={10} units="ms" onChange={set} />} />
+              </Option>
+              <Option id="detach-at" name="detachAt" fallback="0.74">
+                <p>How much of a sticker must be peeled, as a fraction of its length, before it comes off and follows the pointer.</p>
+                <EngineOption name="detachAt" art="rust-original" control={(value, set) => <Range label="detachAt" value={value} min={0.2} max={1} step={0.02} onChange={set} />} />
+              </Option>
+              <Option id="lift-height" name="liftHeight" fallback="15">
+                <p>How high a held sticker floats, in pixels. The higher it is, the further out its shadow falls.</p>
+                <EngineOption name="liftHeight" art="django-plain" control={(value, set) => <Range label="liftHeight" value={value} min={0} max={60} units="px" onChange={set} />} />
+              </Option>
+              <Option id="light" name="light" fallback="[-0.38, -0.56, 0.74]">
+                <p>Direction to the light: x to the right, y down, z towards you. It moves the highlights and the shadows.</p>
+                <EngineOption name="light" art="svelte-original" control={(value, set) => vector(['x', 'y', 'z'], value, next => set(next as typeof value), -1, 1)} />
+              </Option>
+              <Option id="shadow-slope" name="shadowSlope" fallback="[0.3, 0.52]">
+                <p>How far the shadow falls, in pixels across and down per pixel of height.</p>
+                <EngineOption name="shadowSlope" art="vite-original" control={(value, set) => vector(['x', 'y'], value, next => set(next as typeof value), -1, 1)} />
+              </Option>
+              <Option id="gyroscope" name="gyroscope" fallback="false">
+                <p>Slides the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap.</p>
+                <EngineOption name="gyroscope" art="typescript-original" hint="Try this one on a phone."
+                  control={(value, set) => <Toggle label="gyroscope" checked={value} onChange={set} />} />
+              </Option>
+              <Option id="max-dpr" name="maxDpr" fallback="2">
+                <p>The highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens.</p>
+                <EngineOption name="maxDpr" art="angular-original"
+                  control={(value, set) => <Choice label="maxDpr" options={[[1, '1'], [1.5, '1.5'], [2, '2'], [3, '3']] as const} value={value} onChange={set} />} />
+              </Option>
+              <Option id="persist" name="persist" fallback="off">
+                <p>A local storage key under which the engine remembers where visitors left stickers that have an <code>id</code>. This page uses one: move the sticker below, then reload.</p>
+                <Demo code={engineSnippet(format, [['persist', 'page-stickers']])}>
+                  <Sticker id="persist-demo" src="/stickers/bolt.webp" width={110} alt="" />
+                </Demo>
+              </Option>
+              <Section id="z-index" title={<><code>zIndex</code>, <code>overscan</code></>}>
+                <p><code>zIndex</code> (default 30) is the canvas's stacking order. <code>overscan</code> (default 240) is how many pixels the canvas reaches above and below the window, so a fast scroll doesn't show undrawn stickers. Both are read when the engine starts.</p>
+                <Code code={engineSnippet(format, [['zIndex', 30], ['overscan', 240]])} />
+              </Section>
+
+              <h2>Engine methods</h2>
+              <Methods />
+
+              <h2>Notes</h2>
+              <Section id="accessibility" title="Accessibility">
+                <ul>
+                  <li>Each sticker stays an <code>img</code> in the page, so assistive technology reads it as usual. Give meaningful stickers an <code>alt</code>, and leave decorative ones without.</li>
+                  <li>Peeling works with a mouse, pen or finger, but not the keyboard, so don't make anything reachable only by moving a sticker.</li>
+                  <li>With reduced motion, stickers don't drop in or lift under the pointer, and <code>reset()</code> and <code>setExploded()</code> jump instead of animating.</li>
+                </ul>
+              </Section>
+              <Section id="performance" title="Performance">
+                <ul>
+                  <li>One canvas draws every sticker, and only when something on it changes.</li>
+                  <li>Stickers cut the same way from the same file share one outline and one set of textures.</li>
+                  <li>Outlines are built a few per frame, artwork on screen first, so a page full of stickers doesn't freeze while it loads.</li>
+                </ul>
+              </Section>
+            </article>
+          </main>
+        </StickerProvider>
+      </EngineOptionsContext.Provider>
+    </FrameworkContext.Provider>
+  );
+}

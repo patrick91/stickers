@@ -10,10 +10,13 @@ const INSTALL = 'npm install @patrick91/stickers';
 export function Lab() {
   return (
     <peel-sticker-provider persist="stickers-demo-1" style={{ display: 'contents' }}>
+      <nav className="site-nav" aria-label="Site">
+        <a href="/docs/">Docs</a>
+        <a href="/lab/">Sticker lab</a>
+      </nav>
       <main className="page">
         <header className="hero">
           <div className="hero-title">
-            <p className="eyebrow">@patrick91/stickers</p>
             <h1>Stickers you <span>can peel</span></h1>
           </div>
           <Laptop />
@@ -26,10 +29,6 @@ export function Lab() {
             <div className="controls">
               <button type="button" id="reset" disabled>Put them all back</button>
               <button type="button" id="explode" disabled aria-pressed="false">Exploded view</button>
-            </div>
-            <div className="demo-links">
-              <a className="example-link" href="/lab/">Open the sticker lab</a>
-              <a className="example-link" href="#usage">Jump to the code examples</a>
             </div>
           </div>
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
@@ -70,7 +69,7 @@ export function Lab() {
           </div>
           <div className="foot-credit">
             <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
-            <p className="logo-credit">Project logos via <a href="https://github.com/devicons/devicon/tree/v2.18.0">Devicon</a> and <a href="https://fastapi.tiangolo.com/">FastAPI</a>. Ghost from Microsoft's <a href="https://github.com/microsoft/fluentui-emoji">Fluent Emoji</a>. Trademarks belong to their respective owners.</p>
+            <p className="spec"><a href="/docs/">Read the docs</a></p>
           </div>
         </footer>
       </main>

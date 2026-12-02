@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { highlightCode } from '../lib/highlight';
+import type { Language } from '../lib/highlight';
 import type { Format } from '../lib/sticker-code';
 
 type Token = ReturnType<typeof highlightCode>['children'][number];
@@ -14,12 +15,13 @@ function renderToken(token: Token, key: number): ReactNode {
   </span>;
 }
 
-export function CodeBlock({ code, format, label, codeRef }: {
+export function CodeBlock({ code, format, language, label, codeRef }: {
   code: string;
   format: Format;
+  language?: Language;
   label: string;
   codeRef?: Ref<HTMLElement>;
 }) {
-  const tokens = useMemo(() => highlightCode(code, format).children.map(renderToken), [code, format]);
+  const tokens = useMemo(() => highlightCode(code, format, language).children.map(renderToken), [code, format, language]);
   return <pre className="code" tabIndex={0} aria-label={label}><code ref={codeRef}>{tokens}</code></pre>;
 }

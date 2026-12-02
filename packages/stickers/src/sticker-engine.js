@@ -555,7 +555,9 @@ export class Sticker {
     let shape = key && engine._shapes.get(key);
     if (!shape) {
       const w = this.width, h = w * ih / iw;
-      const pad = this.border + 10;
+      // _buildShape grows the outline by up to 1.7 × border before rounding it back to border, so leave
+      // room for all of it: an outline that reaches the texture's edge is cut flat there.
+      const pad = Math.ceil(this.border * 1.7) + 10;
       const W = w + pad * 2, H = h + pad * 2;
       const ts = Math.min(engine.texScale, 2048 / Math.max(W, H));
       const cv = document.createElement('canvas');

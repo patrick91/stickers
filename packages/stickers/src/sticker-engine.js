@@ -73,6 +73,8 @@ uniform float uGround;        // brightness of the surface under it, 0..1
 
 const float PI = 3.14159265359;
 const float RISE = 0.2;     // how steeply the loose flap climbs away from the fold
+const vec3 GLOW = vec3(0.32, 1.0, 0.48);   // phosphor green
+const float HALO = 48.0;    // how far a glowing sticker's light reaches over the page, px
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -205,8 +207,16 @@ vec3 stock(int kind, vec2 m, vec3 Nw, out vec3 glint) {
     float fibre = 0.55 * fbm(vec2(m.x * 0.45, m.y * 0.07) + uSeed) + 0.45 * fbm(m * 0.8 + uSeed + 5.0);
     return vec3(0.74, 0.57, 0.38) * (0.86 + 0.26 * fibre) - 0.1 * step(0.985, hash(floor(m * 1.2) + uSeed));
   }
-  glint = uGlow * vec3(0.3, 1.0, 0.42) * 0.8;              // glow in the dark: pale by day, green light of its own at night
-  return mix(vec3(0.94, 0.97, 0.72), vec3(0.62, 0.85, 0.5), uGlow * 0.6);
+  // glow in the dark: light green by day. At night it gives back little of the room's light and has its own, never quite even
+  glint = uGlow * GLOW * 0.62 * (0.93 + 0.08 * vnoise(m * 0.028 + uSeed) + 0.06 * vnoise(m * 0.075 - uSeed));
+  return mix(vec3(0.82, 0.95, 0.78), vec3(0.36, 0.4, 0.36), uGlow);
+}
+
+// How much of the phosphor's light the ink around material point p lets out, 0..1.
+float glowNear(vec2 p, float lod) {
+  vec4 ink = textureLod(uArt, p / uSize + 0.5, lod);
+  vec3 through = uTrim > 0.5 ? ink.rgb / max(ink.a, 0.05) : ink.rgb + 1.0 - ink.a;   // borderless: the stock ends with the artwork
+  return min(min(through.r, through.g), through.b);
 }
 
 vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
@@ -224,9 +234,8 @@ vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
   float body = mix(1.0, raw.a, uTrim);
   if (uTrim > 0.5) through = mix(vec3(1.0), raw.rgb / max(raw.a, 0.001), uLay.z);
   vec4 c = mix(ink, vec4(mat * through, 1.0) * body, uLay.y);
-  // the glow comes from the phosphor stock itself, so only where the ink lets all of it through: bare stock or white ink
-  float bare = min(min(through.r, through.g), through.b);
-  glint *= (kind == 10 ? vec3(bare) : through) * uLay.y;
+  glint *= through * uLay.y;
+  float bare = min(min(through.r, through.g), through.b);  // 1 where the ink lets all of the stock through: none, or white
   // clear film: only the ink is really there, and with no white underneath it the page shows through it too
   if (kind == 2) c = ink * mix(1.0, 0.62, uLay.y) + vec4(vec3(0.045), 0.05) * (1.0 - ink.a) * uLay.y * (1.0 - uTrim);
 
@@ -239,6 +248,8 @@ vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
   lit *= 1.0 - 0.5 * flapSh;
   if (kind == 10) lit = mix(lit, 1.0, 0.7 * uGlow * bare); // glowing stock is not at the mercy of the room
   vec3 rgb = c.rgb * lit + glint * c.a;
+  // and its light blooms over the ink next to it
+  if (kind == 10) rgb += uGlow * GLOW * 0.3 * glowNear(m, 4.5) * (1.0 - bare) * uLay.y * c.a;
 
   rgb += (hash(floor(m * 2.0) + uSeed) - 0.5) * uFin.z * c.a;
 
@@ -328,11 +339,27 @@ void main() {
   vec4 sheet = shadeFront(mL, nL, sL, flapShadow(q, 0.0, R) * uLay.x) * cL;
   vec4 back = shadeBack(mU, nU) * cU;
   sheet = (sheet * (1.0 - back.a) + back) * rim;
+  // its light spills onto the page: a tight rim and a wide faint one, as much as the ink at the
+  // nearest edge lets out, and only from the part still stuck down: the shape on this side of the fold
+  // (sL follows the curl, so past it every pixel would map back inside the sticker and glow in full).
+  // It shines from the printed side, so this is faint: enough to tell it is lit, not enough to light the page
+  if (kind == 10) {
+    float d = max(max(shape(q).r, x), 0.0);
+    // the nearest point of the edge, found from inside the distance field: past it the gradient is only an echo
+    vec2 cq = clamp(q, -0.5 * uSize, 0.5 * uSize);
+    vec3 sc = texture(uSdf, cq / uSize + 0.5).rgb;
+    vec2 e = cq - sc.gb * max(sc.r, 0.0);
+    float near = 0.065 * exp(-d / 4.5) * glowNear(e - sc.gb * 4.0, 4.0);
+    // the far light is the whole sticker's: its artwork in a handful of texels, so nothing in it can make a seam
+    vec2 ts = vec2(textureSize(uArt, 0));
+    float far = 0.03 * exp(-d / 16.0) * (1.0 - smoothstep(0.5 * HALO, HALO, d)) * glowNear(cq, log2(max(ts.x, ts.y)) - 1.5);
+    // a layer over the shadow, as opaque as its brightest channel: a premultiplied pixel brighter than its
+    // alpha is not a colour, and a browser that clips it to one leaves the light only where the shadow is
+    vec3 light = uGlow * GLOW * (near + far) * uLay.y;
+    float la = max(light.r, max(light.g, light.b));
+    col = vec4(light, la) + col * (1.0 - la);
+  }
   col = col * (1.0 - sheet.a) + sheet;
-  // its light spills onto the page from the bare stock at its edge, so not from a borderless cut,
-  // and from the part still stuck to it: the shape on this side of the fold
-  // (sL follows the curl, so past it every pixel would map back inside the sticker and glow in full)
-  if (kind == 10) col.rgb += uGlow * vec3(0.3, 1.0, 0.42) * 0.28 * exp(-max(max(shape(q).r, x), 0.0) / 11.0) * (1.0 - sheet.a) * uLay.y * (1.0 - uTrim);
   fragColor = col * uAlpha;
 }`;
 
@@ -1261,7 +1288,7 @@ export class StickerEngine {
     const tau = e > 0.002 ? 0 : s.tau;
     const R = s.radius(tau);
     const lift = s.lift + extraLift;
-    const margin = 34 + 2.6 * Math.max(0, lift) + (tau > 0.3 ? 1.3 * tau + 3 * R + 24 : 0);
+    const margin = 34 + 2.6 * Math.max(0, lift) + (tau > 0.3 ? 1.3 * tau + 3 * R + 24 : 0) + (s.finish.kind === 10 ? 18 : 0);
     gl.uniform4f(u.uRect, -s.W / 2 - margin, -s.H / 2 - margin, s.W / 2 + margin, s.H / 2 + margin);
     gl.uniform2f(u.uSize, s.W, s.H);
     if (tau > 0.02) gl.uniform3f(u.uFold, s.nx, s.ny, s.support(s.nx, s.ny) - tau);

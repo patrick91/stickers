@@ -21,7 +21,7 @@ Install the package with `npm install @patrick91/stickers`. To try unreleased ch
 
 ```sh
 npm pack --workspace @patrick91/stickers
-npm install /path/to/stickers/patrick91-stickers-0.2.0.tgz
+npm install /path/to/stickers/patrick91-stickers-0.2.1.tgz
 ```
 
 See the [package README](./packages/stickers/README.md) for usage and the full API.

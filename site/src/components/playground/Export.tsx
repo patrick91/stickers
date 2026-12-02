@@ -30,29 +30,29 @@ export function Export({ sticker, settings }: { sticker: PreviewProps; settings:
 
   return (
     <section className="wb-export" aria-labelledby="wb-code-title">
-      <div className="wb-heading">
-        <h2 id="wb-code-title">Your code</h2>
-        <button className="wb-button wb-primary" type="button" onClick={copyCode}>{status === 'copied' ? 'Copied' : 'Copy code'}</button>
+      <h2 id="wb-code-title">Your code</h2>
+      <div className="wb-code-window">
+        <div className="wb-code-bar">
+          <fieldset className="wb-formats" aria-label="Code format">
+            {FORMATS.map(({ id, label }) => (
+              <label key={id}>
+                <input type="radio" name="code-format" value={id} checked={format === id}
+                  onChange={() => { setFormat(id); setCopy(null); }} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <span className="wb-code-file">{FORMATS.find(({ id }) => id === format)!.file}</span>
+          <button className="wb-button wb-primary" type="button" onClick={copyCode}>{status === 'copied' ? 'Copied' : 'Copy code'}</button>
+        </div>
+        <CodeBlock format={format} code={code} label="Generated sticker code" codeRef={codeElement} />
       </div>
-      <fieldset className="wb-formats" aria-label="Code format">
-        {FORMATS.map(({ id, label }) => (
-          <label key={id}>
-            <input type="radio" name="code-format" value={id} checked={format === id}
-              onChange={() => { setFormat(id); setCopy(null); }} />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
-      <CodeBlock format={format} code={code} label="Generated sticker code" codeRef={codeElement} />
       <p className={status === 'selected' ? 'wb-copy-hint' : 'wb-sr-only'} role="status">
         {status === 'copied' ? 'Code copied to the clipboard.' : status === 'selected' ? 'Code selected. Use your browser’s copy command.' : ''}
       </p>
       {sticker.finish === 'mirror' && (
         <p className="wb-code-note">The snippet uses the built-in reflection. To supply your own, call <code>engine.setMirrorSource(source)</code>.</p>
       )}
-      <p className="wb-code-note">
-        <a href={sticker.src} download>Download the artwork</a> and save it at the path in the snippet. The package isn’t published to npm yet.
-      </p>
     </section>
   );
 }

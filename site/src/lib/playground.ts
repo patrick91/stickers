@@ -1,7 +1,7 @@
 import type { EngineOptions, StickerCut, StickerFinishName, StickerImageProps } from '@patrick91/stickers';
 import { BACKEND, FRONTEND } from './catalog.ts';
 
-type Artwork = { id: string; name: string; src: string; aspect: number };
+export type Artwork = { id: string; name: string; src: string; aspect: number };
 
 const demos: Artwork[] = [
   { id: 'strawberry', name: 'Strawberry', src: '/stickers/strawberry.svg', aspect: 67 / 80 },
@@ -65,8 +65,9 @@ export type PreviewProps = Required<Pick<StickerImageProps, 'id' | 'src' | 'alt'
   finish: StickerFinishName;
 };
 
-export function stickerProps({ artwork, width, rotate, cut, finish, border, fillHoles }: Settings): PreviewProps {
-  const art = ARTWORK.get(artwork) ?? demos[0];
+// `own` is artwork the person dropped in, which takes the place of the picked one.
+export function stickerProps({ artwork, width, rotate, cut, finish, border, fillHoles }: Settings, own?: Artwork): PreviewProps {
+  const art = own ?? ARTWORK.get(artwork) ?? demos[0];
   return {
     id: art.id,
     src: art.src,

@@ -3,38 +3,29 @@
   gap: clamp(1.5rem, 4vw, 2.75rem);
   padding-top: clamp(1rem, 3.8vw, 3rem);
 }
-.wb-intro { display: grid; justify-items: start; gap: 0.55rem; }
+.wb-intro { display: grid; justify-items: start; gap: 0.25rem; }
 .wb-intro h1 { max-width: none; }
-.wb-intro .lede { max-width: 48ch; color: var(--ink-soft); }
 .wb-back { color: var(--ink-soft); font-weight: 600; text-underline-offset: 0.25em; padding-block: 0.6rem; }
 .wb-back:hover { color: var(--ink); }
 
 .wb-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2rem;
+  gap: 2.5rem;
   align-items: start;
 }
-.wb-preview, .wb-settings, .wb-export { min-width: 0; gap: 1rem; }
+.wb-preview, .wb-export { min-width: 0; gap: 1rem; }
 .wb-preview { scroll-margin-top: 1rem; }
-.wb-settings, .wb-export { border-top: 1px solid var(--line); padding-top: 1rem; }
-.wb-heading, .wb-preview-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-}
-.wb-heading h2 { font-size: clamp(1.25rem, 1.17rem + 0.4vw, 1.55rem); }
+.wb-export h2 { font-size: clamp(1.25rem, 1.17rem + 0.4vw, 1.55rem); }
 
+/* The preview fills its sheet, with its tools floating in the top right corner. */
 .wb-stage {
   --sheet: color-mix(in srgb, var(--lid-hi), #8296b1 15%);
   --stage-ink: var(--ink-soft);
   --stage-line: color-mix(in srgb, var(--ink), transparent 86%);
   --stage-border: var(--line);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: clamp(0.85rem, 2.5vw, 1.4rem);
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--stage-border);
   border-radius: 0.9rem;
   background: var(--sheet);
@@ -46,70 +37,36 @@
 .wb-stage[data-surface="Dark"] {
   --sheet: #20262f; --stage-ink: #bec6d1; --stage-line: #f0f5ff2b; --stage-border: #c9d4e448;
 }
-.wb-stage-top {
+.wb-stage-tools {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  right: 1rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 1.4rem;
-  font: 500 0.75rem/1.5 var(--font-mono);
+  gap: 0.35rem;
 }
-.wb-stage h2 { color: inherit; }
-.wb-stage-dimensions, .wb-range output { font-variant-numeric: tabular-nums; }
 .wb-stage-area {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   box-sizing: border-box;
-  min-height: clamp(17rem, 27vw, 20rem);
-  padding: 1rem min(9%, 2.5rem);
+  min-height: 25rem;
+  padding: 4rem min(9%, 2.5rem);
   background-image: radial-gradient(circle, var(--stage-line) 1px, transparent 1.2px);
   background-size: 18px 18px;
   background-position: center;
 }
-.wb-stage-area::before {
-  content: "";
+.wb-stage-hint {
   position: absolute;
-  inset: 0.3rem 0;
-  pointer-events: none;
-  --tick: var(--stage-line) 0 0;
-  background: linear-gradient(var(--tick)) top left / 14px 1px,
-    linear-gradient(var(--tick)) top left / 1px 14px,
-    linear-gradient(var(--tick)) top right / 14px 1px,
-    linear-gradient(var(--tick)) top right / 1px 14px,
-    linear-gradient(var(--tick)) bottom left / 14px 1px,
-    linear-gradient(var(--tick)) bottom left / 1px 14px,
-    linear-gradient(var(--tick)) bottom right / 14px 1px,
-    linear-gradient(var(--tick)) bottom right / 1px 14px;
-  background-repeat: no-repeat;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  text-align: center;
+  font: 500 0.74rem/1.5 var(--font-mono);
+  letter-spacing: 0.04em;
 }
-.wb-stage-hint { text-align: center; font-size: 0.9rem; padding-top: 0.45rem; }
-.wb-preview-tools .wb-field { display: flex; align-items: center; gap: 0.5rem; }
-.wb-camera {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.45rem 0.75rem;
-  padding-block: 0.85rem;
-  border-block: 1px solid var(--line);
-}
-.wb-camera-copy { display: grid; gap: 0.1rem; }
-.wb-camera h3 { margin: 0; font-size: 1rem; font-weight: 600; }
-.wb-camera p { color: var(--ink-soft); font-size: 0.9rem; text-wrap: pretty; }
-.wb-camera-status { grid-column: 1 / -1; }
-.wb-camera[data-phase="live"] .wb-camera-status::before {
-  content: "";
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--focus);
-  margin-inline-end: 0.45rem;
-  vertical-align: 0.08em;
-}
-.wb-camera-video, .wb-camera-status:empty {
+.wb-camera-video {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -117,8 +74,8 @@
   height: 1px;
   opacity: 0;
   pointer-events: none;
+  object-fit: contain;
 }
-.wb-camera-video { object-fit: contain; }
 
 .wb-button, .wb-select select {
   box-sizing: border-box;
@@ -132,26 +89,130 @@
 .wb-button { padding: 0.4rem 0.7rem; cursor: pointer; touch-action: manipulation; }
 .wb-button:hover:not(:disabled), .wb-select select:hover { border-color: var(--ink-soft); }
 .wb-button:disabled { opacity: 0.52; cursor: default; }
-.wb-quiet { color: var(--ink-soft); border-color: transparent; background: transparent; }
 .wb-primary { background: var(--chip-on); color: var(--chip-on-ink); min-width: 6.5rem; }
 .wb-primary:hover { opacity: 0.86; }
+/* Round like the theme switch, which they sit under. */
+.wb-icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  cursor: pointer;
+}
+.wb-icon-button:hover:not(:disabled) { border-color: var(--ink-soft); }
+.wb-icon-button:disabled { opacity: 0.52; cursor: default; }
+.wb-icon-button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.wb-icon-button svg, .wb-reset svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .wb-field, .wb-range { display: grid; min-width: 0; gap: 0.3rem; }
 .wb-field > label, .wb-range label { font-size: 0.93rem; font-weight: 600; }
-.wb-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
 .wb-select { display: grid; grid-template-columns: minmax(0, 1fr) 1.75rem; align-items: center; min-width: 0; }
 .wb-select select { appearance: none; grid-area: 1 / 1 / 2 / -1; min-width: 0; padding: 0.45rem 1.75rem 0.45rem 0.65rem; cursor: pointer; }
 .wb-select svg { grid-area: 1 / 2; justify-self: center; pointer-events: none; stroke: var(--ink-soft); stroke-width: 1.3; }
 .wb-range-label { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
-.wb-range output { font: 500 0.8rem/1.4 var(--font-mono); color: var(--ink-soft); }
+.wb-range output { font: 500 0.8rem/1.4 var(--font-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .wb-range input { width: 100%; margin: 0; min-height: 1.35rem; accent-color: var(--ink); cursor: pointer; }
 .wb-check { display: flex; align-items: center; gap: 0.55rem; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
 .wb-check input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--ink); flex-shrink: 0; cursor: inherit; }
 .wb-check:has(:disabled) { color: var(--ink-soft); cursor: default; }
 .wb-backing { display: grid; gap: 0.15rem; }
 .wb-backing p, .wb-code-note, .wb-copy-hint { font-size: 0.9rem; color: var(--ink-soft); text-wrap: pretty; }
-.wb-peel { border-block: 1px solid var(--line); }
-.wb-peel summary { cursor: pointer; padding-block: 0.7rem; font-weight: 600; }
-.wb-peel-fields { display: grid; gap: 0.7rem; padding-bottom: 0.8rem; }
+
+/* Settings: one even column of controls, each picker titled like the other labels. */
+.wb-settings, .wb-group { display: grid; gap: 1.1rem; min-width: 0; }
+.wb-settings { border-top: 1px solid var(--line); padding-top: 1rem; }
+.wb-picker { display: grid; gap: 0.55rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.wb-group-title { margin: 0; padding: 0; font: 600 0.93rem/1.3 var(--font-body); }
+legend.wb-group-title { margin-bottom: 0.55rem; }
+.wb-picker > .wb-field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.6rem; }
+.wb-picker > .wb-field > label { font: 500 0.74rem/1.5 var(--font-mono); letter-spacing: 0.02em; color: var(--ink-soft); }
+.wb-drop {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border: 1px dashed color-mix(in srgb, var(--ink), transparent 70%);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--chip), transparent 50%);
+  cursor: pointer;
+}
+.wb-drop:hover, .wb-drop[data-dragging] { border-color: var(--ink-soft); }
+.wb-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--chip);
+}
+.wb-drop-icon svg { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.wb-drop-copy { display: grid; gap: 0.2rem; min-width: 0; }
+.wb-drop-copy strong { font: 500 0.875rem/1.3 var(--font-body); overflow-wrap: anywhere; }
+.wb-drop-copy span { font: 400 0.8rem/1.3 var(--font-body); color: var(--ink-soft); }
+.wb-drop-copy u { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+
+.wb-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem 0.4rem; }
+.wb-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  font: 500 0.7rem/1.2 var(--font-mono);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.wb-tile i {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.35;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--chip);
+}
+.wb-cuts .wb-tile i { aspect-ratio: 1; }
+.wb-tile svg { width: 58%; height: 58%; }
+.wb-tile:hover i { border-color: var(--ink-soft); }
+.wb-tile:has(:checked) { color: var(--ink); }
+.wb-tile:has(:checked) i { border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--chip); }
+/* A sample of each stock. */
+.wb-tile [data-finish="gloss"] { background: linear-gradient(135deg, #fff, #f4f5f7 45%, #fff 52%, #e9ebef); }
+.wb-tile [data-finish="holo"] { background: linear-gradient(125deg, #f7c6e0, #c9d8ff 30%, #c6f2e4 55%, #fbefb8 80%, #f7c6e0); }
+.wb-tile [data-finish="transparent"] { background: repeating-conic-gradient(#c9ced6 0 25%, #eef0f3 0 50%) 0 0 / 10px 10px; }
+.wb-tile [data-finish="glitter"] { background: radial-gradient(circle, #fff 1px, transparent 1.6px) 0 0 / 6px 6px, radial-gradient(circle, #9aa3b1 1px, transparent 1.6px) 3px 3px / 6px 6px, #c3c9d2; }
+.wb-tile [data-finish="mirror"] { background: linear-gradient(160deg, #8d939c, #f3f4f6 40%, #7c838d 60%, #e6e8ec); }
+.wb-tile [data-finish="pixie"] { background: radial-gradient(circle, #fff 0.6px, transparent 1.2px) 0 0 / 4px 4px, radial-gradient(circle, #f3d9ef 0.8px, transparent 1.4px) 2px 2px / 5px 5px, linear-gradient(135deg, #e4e1f0, #f2eef6); }
+.wb-tile [data-finish="brushed"] { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px 3px), linear-gradient(180deg, #b7bcc4, #dfe2e6 50%, #a9afb8); }
+.wb-tile [data-finish="prismatic"] { background: conic-gradient(from 200deg at 30% 70%, #ffd6d6, #fff2c2, #d4f7d8, #cfe6ff, #e6d6ff, #ffd6d6); }
+.wb-tile [data-finish="reflective"] { background: linear-gradient(115deg, #d7dbe1 0 40%, #fff 48%, #d7dbe1 56%); }
+.wb-tile [data-finish="kraft"] { background: #c9a77c; }
+.wb-tile [data-finish="glow"] { background: radial-gradient(circle at 50% 60%, #e7f5c8, #bcc8a8); }
+.wb-tile [data-finish="matte"] { background: #e9eaec; }
+.wb-tile [data-finish="low-tack"] { background: linear-gradient(135deg, #fff, #f1f2f4); border-style: dashed; }
+.wb-tile [data-finish="hi-tack"] { background: linear-gradient(135deg, #f4f5f7, #dfe2e7); }
+
+.wb-reset { padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.wb-reset .wb-button { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; }
+.wb-reset svg { width: 14px; height: 14px; }
 
 .wb-formats {
   display: flex;
@@ -163,35 +224,60 @@
   border: 0;
 }
 .wb-formats label { position: relative; cursor: pointer; font-size: 0.875rem; font-weight: 500; }
-.wb-formats input, .wb-sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.wb-formats input, .wb-tile input, .wb-drop input, .wb-sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .wb-formats span { display: grid; place-items: center; box-sizing: border-box; min-height: 2.25rem; padding-inline: 0.7rem; color: var(--ink-soft); border: 1px solid transparent; border-radius: 0.5rem; }
 .wb-formats :checked + span { border-color: var(--line); background: var(--chip); color: var(--ink); }
 .wb-formats label:hover span { color: var(--ink); }
-.wb-export .code { border-radius: 0.9rem; }
+.wb-segmented { padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--chip); }
+.wb-segmented label { font-size: 0.8rem; }
+.wb-segmented span { min-height: 1.7rem; padding-inline: 0.55rem; border: 0; border-radius: 0.375rem; color: var(--ink-soft); }
+.wb-segmented :checked + span { background: var(--chip-on); color: var(--chip-on-ink); }
+.wb-segmented label:hover :not(:checked) + span { color: var(--ink); }
+
+/* The code window is dark in both themes, so its tabs and button use the code colours. */
+.wb-code-window { min-width: 0; border-radius: 0.9rem; background: var(--code-bg); overflow: hidden; }
+.wb-code-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.wb-code-bar .wb-formats span { min-height: 2rem; color: #acb6c7; }
+.wb-code-bar .wb-formats :checked + span { border-color: transparent; background: rgba(255, 255, 255, 0.1); color: var(--code-ink); }
+.wb-code-bar .wb-formats label:hover span { color: var(--code-ink); }
+.wb-code-file { margin-left: auto; font: 500 0.74rem/1.5 var(--font-mono); letter-spacing: 0.06em; color: #acb6c7; }
+.wb-code-bar .wb-primary { min-width: 0; min-height: 2rem; padding: 0.3rem 0.75rem; border-color: transparent; background: var(--code-ink); color: var(--code-bg); }
+.wb-code-window .code { border-radius: 0; }
 .wb-code-note a { color: var(--ink); text-underline-offset: 0.2em; }
-.wb-page :is(a, button, select, input, summary, .code):focus-visible,
-.wb-formats input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wb-page :is(a, button, select, input, .code):focus-visible,
+:is(.wb-formats, .wb-tile) input:focus-visible + :is(span, i),
+.wb-drop:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wb-settings input:focus-visible { outline-offset: -1px; }
 
 @media (min-width: 54rem) {
-  .wb-workspace { grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem); column-gap: clamp(1.5rem, 4vw, 3rem); }
+  /* Any height the settings column has over the preview goes below the code. */
+  .wb-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+  }
   .wb-preview { grid-column: 1; grid-row: 1; }
   .wb-settings { grid-column: 2; grid-row: 1 / span 2; border-top: 0; padding-top: 0; }
   .wb-export { grid-column: 1; grid-row: 2; }
-  .wb-fields { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 35rem) {
-  .wb-fields, .wb-camera { grid-template-columns: minmax(0, 1fr); }
-  .wb-camera .wb-button { justify-self: start; }
-  .wb-stage-hint, .wb-field > label, .wb-range label, .wb-check, .wb-select select, .wb-backing p, .wb-code-note, .wb-camera p { font-size: 1rem; }
+  .wb-field > label, .wb-range label, .wb-check, .wb-select select, .wb-backing p, .wb-code-note { font-size: 1rem; }
 }
 @media (pointer: coarse) {
   .wb-button, .wb-select select, .wb-formats span { min-height: 3rem; }
+  .wb-icon-button { width: 2.75rem; height: 2.75rem; }
   .wb-range input, .wb-check { min-height: 2.75rem; }
   .wb-check input { width: 1.25rem; min-height: 1.25rem; }
 }
 @media (forced-colors: active) {
   .wb-select select { appearance: auto; }
   .wb-select svg { display: none; }
-  .wb-formats :checked + span { border-color: Highlight; }
+  .wb-formats :checked + span, .wb-tile:has(:checked) i { border-color: Highlight; }
 }

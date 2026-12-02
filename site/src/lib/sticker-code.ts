@@ -2,10 +2,10 @@ import { DEFAULT_PEEL, peelOptions } from './playground.ts';
 import type { PeelOptions, PreviewProps } from './playground.ts';
 
 export const FORMATS = [
-  { id: 'react', label: 'React' },
-  { id: 'svelte', label: 'Svelte' },
-  { id: 'elements', label: 'Web Components' },
-  { id: 'js', label: 'JavaScript' },
+  { id: 'react', label: 'React', file: 'Example.tsx' },
+  { id: 'svelte', label: 'Svelte', file: 'Example.svelte' },
+  { id: 'elements', label: 'Web Components', file: 'index.html' },
+  { id: 'js', label: 'JavaScript', file: 'index.html' },
 ] as const;
 
 export type Format = (typeof FORMATS)[number]['id'];

@@ -28,9 +28,19 @@ See the [package README](./packages/stickers/README.md) for usage and the full A
 
 ## Publish the package
 
+GitHub Actions publishes the package when a version tag is pushed. It uses npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored anywhere, and npm links each release to the workflow run that built it.
+
 1. Set the new `version` in `packages/stickers/package.json`, and describe the release at the top of [`packages/stickers/CHANGELOG.md`](./packages/stickers/CHANGELOG.md).
-2. Run `npm run check && npm test`.
-3. Run `npm publish --workspace @patrick91/stickers`. Packing rebuilds `dist` first, and the package publishes as public. Use `--dry-run` to list the files without publishing.
+2. Push that to `main`, then tag the commit with the version and push the tag:
+
+   ```sh
+   git tag v0.2.1
+   git push origin v0.2.1
+   ```
+
+The [Publish workflow](./.github/workflows/publish.yml) fails if the tag doesn't match the version. Otherwise it runs the checks and tests and publishes. To see the files a release would contain, run `npm publish --workspace @patrick91/stickers --dry-run`.
+
+npm trusts the workflow by its file name. That's set in the package's settings on npmjs.com, under Trusted publishing: user `patrick91`, repository `stickers`, workflow `publish.yml`, no environment. Change it there before renaming the workflow.
 
 ## Licence
 

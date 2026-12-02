@@ -1,0 +1,35 @@
+name: Publish
+
+# Pushing a tag such as v0.2.1 publishes that version of @patrick91/stickers to npm. npm trusts this
+# workflow by name (trusted publishing), so there is no npm token to store, and it adds a provenance
+# statement linking the release to this run. Renaming this file breaks that until npm is told.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify this run
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # trusted publishing needs npm 11.5.1 or later, which Node 22 doesn't ship
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag matches the package version
+        run: |
+          version=$(node -p "require('./packages/stickers/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package version $version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # packing rebuilds dist
+      - run: npm publish --workspace @patrick91/stickers

@@ -32,6 +32,52 @@ export function createStickerEngine(options?: EngineOptions): StickerEngine | nu
   return null;
 }
 
+// Building a sticker's outline holds the main thread for a few milliseconds, more on a phone, so a
+// page of artwork that loads at once would freeze it for hundreds. Once a task has spent BUILD_BUDGET
+// on builds, the rest wait for the next task, and the page paints and answers input in between.
+// Each image stays visible until its sticker replaces it.
+const BUILD_BUDGET = 8;
+type Build = { image: HTMLImageElement; run: () => void };
+const builds: Build[] = [];
+let spent = 0;
+let channel: MessageChannel | undefined;
+
+function schedule(build: Build) {
+  if (builds.length || spent >= BUILD_BUDGET) builds.push(build);
+  else run(build);
+  nextTask();
+}
+
+function run(build: Build) {
+  const start = performance.now();
+  build.run();
+  spent += performance.now() - start;
+}
+
+// Artwork arrives in whatever order the network sends it. Build what is on screen first, then the
+// rest in the order it arrived.
+function next(): Build {
+  const i = builds.findIndex(({ image }) => {
+    const r = image.getBoundingClientRect();
+    return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  });
+  return builds.splice(Math.max(0, i), 1)[0];
+}
+
+function nextTask() {
+  if (channel) return;
+  // A message comes back in a task of its own, without the 4ms a chain of timeouts waits.
+  channel = new MessageChannel();
+  channel.port1.onmessage = () => {
+    channel!.port1.close();
+    channel = undefined;
+    spent = 0;
+    while (builds.length && spent < BUILD_BUDGET) run(next());
+    if (builds.length) nextTask();
+  };
+  channel.port2.postMessage(null);
+}
+
 /**
  * Register an ordinary image after it loads. It stays in the layout and accessibility tree,
  * but becomes transparent while the canvas draws it. Dispose before removing the artwork.
@@ -44,8 +90,16 @@ export function mountSticker(
   if (!engine?.ok) return () => {};
 
   let sticker: Sticker | undefined;
+  let queued: Build | undefined;
   const opacity = image.style.opacity;
+  const cancel = () => {
+    if (!queued) return;
+    const i = builds.indexOf(queued);
+    if (i >= 0) builds.splice(i, 1);
+    queued = undefined;
+  };
   const remove = () => {
+    cancel();
     if (!sticker) return;
     engine.remove(sticker);
     sticker = undefined;
@@ -53,6 +107,18 @@ export function mountSticker(
   };
 
   const load = () => {
+    if (queued || !engine.ok || !image.complete || !image.naturalWidth) return;
+    queued = {
+      image,
+      run: () => {
+        queued = undefined;
+        build();
+      },
+    };
+    schedule(queued);
+  };
+
+  const build = () => {
     if (!engine.ok || !image.complete || !image.naturalWidth) return;
     try {
       if (sticker) {

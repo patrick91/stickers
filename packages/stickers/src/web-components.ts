@@ -90,6 +90,7 @@ export function defineStickerElements(): void {
             pointer-events: none;
             transform: rotate(var(--peel-rotation, 0deg));
           }
+          ::slotted(picture) { display: block; }
         `);
         slot.addEventListener('slotchange', () => this.#schedule());
       }
@@ -121,7 +122,8 @@ export function defineStickerElements(): void {
       #mount() {
         this.#dispose?.();
         this.#dispose = undefined;
-        const image = this.querySelector<HTMLImageElement>(':scope > img');
+        // The artwork is the img, on its own or in a picture that offers it in other formats.
+        const image = this.querySelector<HTMLImageElement>(':scope > img, :scope > picture > img');
         const widthAttr = image ? numberAttribute(image, 'width') : undefined;
         const width = widthAttr !== undefined && widthAttr > 0 ? widthAttr : undefined;
         if (width === undefined) this.style.removeProperty('--peel-width');

@@ -7,6 +7,11 @@ class TestImage extends EventTarget {
   naturalWidth = 0;
   width = 120;
   style = { opacity: '0.8' };
+  top = 0;
+
+  getBoundingClientRect() {
+    return { top: this.top, left: 0, bottom: this.top + 90, right: this.width };
+  }
 
   load() {
     this.complete = true;
@@ -46,6 +51,34 @@ test('mountSticker waits for artwork, updates it on load, and restores the image
   assert.equal(image.style.opacity, '0.8');
   image.load();
   assert.equal(calls.length, 5);
+});
+
+test('mountSticker spreads slow builds across tasks, on-screen artwork first, and drops a disposed one', async () => {
+  globalThis.innerWidth = 800;
+  globalThis.innerHeight = 600;
+  const images = [new TestImage(), new TestImage(), new TestImage(), new TestImage()];
+  for (const image of images) image.load();
+  images[1].top = 2000;   // below the fold, and queued before the on-screen images[2]
+  const added = [];
+  const engine = {
+    ok: true,
+    add: options => {
+      const until = performance.now() + 10;   // slower than one task's budget
+      while (performance.now() < until);
+      added.push(images.indexOf(options.image));
+      return {};
+    },
+    remove: () => {},
+  };
+  const disposers = images.map(image => mountSticker(engine, image));
+  assert.deepEqual(added, [0]);
+  assert.equal(images[1].style.opacity, '0.8');
+  disposers[3]();
+
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.deepEqual(added, [0, 2, 1]);
+  assert.equal(images[1].style.opacity, '0');
+  assert.equal(images[3].style.opacity, '0.8');
 });
 
 test('mountSticker leaves the image alone without an engine', () => {

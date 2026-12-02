@@ -9,7 +9,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@patrick91/stickers": "0.2.1",
+    "@patrick91/stickers": "0.2.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "refractor": "^5.0.0"

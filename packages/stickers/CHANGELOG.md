@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
 - A peeled sticker keeps the point you grabbed under the pointer. Before, grabbing anywhere but the very edge, or dragging diagonally, peeled a far edge or a corner first and the flap trailed behind the pointer.
 - Hovering a die-cut sticker lifts the edge under the pointer. Before, it could lift whichever part of the outline reached furthest that way, such as the bowl of a "d" when you hovered its stem.

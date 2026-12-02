@@ -654,6 +654,24 @@ export class Sticker {
     return m;
   }
 
+  // The way to lift edge point (px, py), closest to its outward normal (nx, ny), in which that point is
+  // within `slack` of the outermost: a lift starts at the outermost point, so straight along the normal a
+  // part reaching further, such as the bowl of a d, would lift instead. Better still is a way in which no
+  // other part reaches into the `depth` that lifts. Null for a point deep in a notch.
+  liftFrom(px, py, nx, ny, slack, depth) {
+    let fallback = null;
+    for (let i = 0; i <= 24; i++) for (const a of i ? [i, -i] : [0]) {
+      const t = a * Math.PI / 48, c = Math.cos(t), n = Math.sin(t), mx = c * nx - n * ny, my = n * nx + c * ny;
+      const top = this.support(mx, my);
+      if (top - (px * mx + py * my) > slack) continue;
+      fallback = fallback || [mx, my];
+      let other = -INF;
+      for (const q of this.shape.hull) if (Math.hypot(q[0] - px, q[1] - py) > 3 * depth) other = Math.max(other, q[0] * mx + q[1] * my);
+      if (other <= top - depth) return [mx, my];
+    }
+    return fallback;
+  }
+
   radius(tau) { return this.rMax * (1 - Math.exp(-tau / (2.4 * this.rMax))); }
   get tau() { return Math.hypot(this.fx, this.fy); }
   get size() { return this.scale; }
@@ -1179,14 +1197,17 @@ export class StickerEngine {
       // The first few pixels of a drag pick the way it peels. Pulling back the other way lays
       // the flap down again rather than peeling the opposite edge.
       if (!s.pull && delta > 4) s.pull = [-d[0] / delta, -d[1] / delta];
-      if (s.pull) delta = Math.max(0, -(d[0] * s.pull[0] + d[1] * s.pull[1]));
+      // Within 60 degrees of that way the whole drag counts, so the flap keeps up with the pointer as it swings.
+      if (s.pull) delta = Math.max(0, Math.min(delta, -2 * (d[0] * s.pull[0] + d[1] * s.pull[1])));
       if (delta > 0.5) {
         const len = Math.hypot(d[0], d[1]), nx = -d[0] / len, ny = -d[1] / len;
         const far = s.support(nx, ny), near = s.support(-nx, -ny);
         const inset = Math.max(0, far - (s.gx * nx + s.gy * ny));
         let tau = s.tau;
         for (let i = 0; i < 5; i++) tau = inset + 0.5 * (delta + Math.PI * s.radius(tau));
-        tau = Math.min(s.byTack(1.6, 1.15, 0.85) * delta, tau);
+        // This puts the grabbed point under the pointer. Tack only slows the first pixels of the peel
+        // past it: holding back the part behind it too would leave the flap short of the pointer.
+        tau = Math.min(inset + s.byTack(1.6, 1.15, 0.85) * delta, tau);
         tau = Math.max(tau, s.floor * Math.max(0, nx * s.floorNx + ny * s.floorNy));
         tx = nx * tau; ty = ny * tau;
         if (tau > s.byTack(0.48, this.opts.detachAt, 0.93) * (far + near)) this._detach(s);
@@ -1201,7 +1222,8 @@ export class StickerEngine {
       if (at) {
         const [sd, gx, gy] = s.sample(at[0], at[1]);
         const e = s.hint ? 1 : smooth(Math.min(s.w, s.h) * 0.36, 0, -sd), len = Math.hypot(gx, gy);
-        if (e > 0.01 && len > 1e-4) { tx = gx / len * e * amount * s.hoverLift; ty = gy / len * e * amount * s.hoverLift; }
+        const lift = e * amount * s.hoverLift, n = e > 0.01 && len > 1e-4 && s.liftFrom(at[0] - gx / len * sd, at[1] - gy / len * sd, gx / len, gy / len, 0.5 * lift + 1, lift);
+        if (n) { tx = n[0] * lift; ty = n[1] * lift; }
       }
     }
 

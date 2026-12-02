@@ -404,10 +404,13 @@ function edt(grid, w, h) {
   for (let x = 0; x < w; x++) edt1d(grid, x, w, h, f, v, z);
   for (let y = 0; y < h; y++) edt1d(grid, y * w, 1, w, f, v, z);
 }
-// Signed distance (in cells, negative inside) from an anti-aliased coverage map. With outsideOnly,
-// cells inside the shape read 0 instead, and it takes one distance transform rather than two.
-function signedDistance(cov, w, h, outsideOnly) {
+// Signed distance (in cells, negative inside) from an anti-aliased coverage map. Growing the shape by
+// `grow` cells or shrinking it by `shrink` needs the distance right only that far from the edge, and
+// given a cell or more, each makes it exact there rather than next to the edge. Growing needs no
+// distance inside, so cells inside read 0, and it takes one distance transform rather than two.
+function signedDistance(cov, w, h, grow = 0, shrink = 0) {
   const n = w * h, outer = new Float64Array(n), inner = new Float64Array(n), out = new Float32Array(n);
+  const far = grow >= 1, deep = shrink >= 1;
   for (let i = 0; i < n; i++) {
     let a = cov[i];
     // Only a pixel with a neighbour across the 0.5 line holds the edge. Anything else, such as the
@@ -417,12 +420,21 @@ function signedDistance(cov, w, h, outsideOnly) {
         (i < w || (cov[i - w] >= 0.5) === side) && (i >= n - w || (cov[i + w] >= 0.5) === side)) a = side ? 1 : 0;
     if (a >= 1) { outer[i] = 0; inner[i] = INF; }
     else if (a <= 0) { outer[i] = INF; inner[i] = 0; }
-    else { const d = 0.5 - a; outer[i] = d > 0 ? d * d : 0; inner[i] = d < 0 ? d * d : 0; }
+    else {
+      // The edge is d past this cell's middle, so a point r further out is r + d from the edge, and
+      // one r further in is r - d. The transform reads sqrt(r² + seed): a seed of d² is right next
+      // to the cell, but far off it drops d, and an outline grown or shrunk that far follows the
+      // cells, with a bump at each one. Seeds of 2·grow·d − d² and −2·shrink·d − d² are right where
+      // r + d = grow and r − d = shrink.
+      const d = 0.5 - a;
+      outer[i] = far ? 2 * grow * d - d * d : d > 0 ? d * d : 0;
+      inner[i] = deep ? -2 * shrink * d - d * d : d < 0 ? d * d : 0;
+    }
   }
   edt(outer, w, h);
-  if (outsideOnly) { for (let i = 0; i < n; i++) out[i] = Math.sqrt(outer[i]); return out; }
+  if (far) { for (let i = 0; i < n; i++) out[i] = Math.sqrt(Math.max(0, outer[i])); return out; }
   edt(inner, w, h);
-  for (let i = 0; i < n; i++) out[i] = Math.sqrt(outer[i]) - Math.sqrt(inner[i]);
+  for (let i = 0; i < n; i++) out[i] = Math.sqrt(outer[i]) - Math.sqrt(Math.max(0, inner[i]));
   return out;
 }
 
@@ -572,8 +584,10 @@ export class Sticker {
   // Die-cut outline: grow the artwork's alpha by `border`, rounding inside corners too.
   _buildShape(shape) {
     const { canvas, w, h, W, H } = shape;
-    // a borderless cut runs right along the artwork's edge, so it needs a finer outline than a bordered one
-    const k = Math.min(1, (this.border <= 0 ? 420 : 240) / Math.max(canvas.width, canvas.height));
+    // A borderless cut runs right along the artwork's edge, so it needs a finer outline than a bordered
+    // one. A long, thin sticker gets as many cells as a 4:3 one, rather than a few rows of large ones.
+    const side = this.border <= 0 ? 420 : 240, cw = canvas.width, ch = canvas.height;
+    const k = Math.min(1, Math.max(side / Math.max(cw, ch), side * Math.sqrt(0.75 / (cw * ch))));
     const gw = Math.max(8, Math.round(canvas.width * k)), gh = Math.max(8, Math.round(canvas.height * k));
     const small = document.createElement('canvas');
     small.width = gw; small.height = gh;
@@ -596,11 +610,11 @@ export class Sticker {
       }
     }
     const round = this.border <= 0 ? 0 : Math.max(2, this.border * 0.7);   // with no border there is nothing to round into
-    // Growing by half a cell or more covers every cell inside the artwork fully, however deep it is.
-    const d1 = signedDistance(cov, gw, gh, (this.border + round) / cell >= 0.5);
-    for (let i = 0; i < n; i++) cov[i] = clamp(0.5 - (d1[i] * cell - (this.border + round)) / cell, 0, 1);
+    const grow = (this.border + round) / cell;
+    const d1 = signedDistance(cov, gw, gh, grow);
+    for (let i = 0; i < n; i++) cov[i] = clamp(0.5 - d1[i] + grow, 0, 1);
     if (this.fillHoles) fillEnclosedCoverage(cov, gw, gh);
-    const d2 = signedDistance(cov, gw, gh);
+    const d2 = signedDistance(cov, gw, gh, 0, round / cell);
     const sd = new Float32Array(n);
     // A borderless contour normally clips to artwork alpha. Filled holes need the stock mask instead.
     const trim = shape.trim = this.border <= 0 && this.cut === 'contour' && !this.fillHoles;

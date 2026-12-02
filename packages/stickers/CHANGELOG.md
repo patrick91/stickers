@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Die-cut outlines follow the artwork smoothly. Before, the white border bumped out and in along its edge, most visibly on large stickers and long, thin ones.
+- Long, thin stickers get as fine an outline as other stickers, rather than a few rows of large steps.
+
 ## 0.2.0
 
 The first release on npm.

@@ -332,5 +332,6 @@ section { display: grid; gap: 1.5rem; }
   .pile { min-height: 23rem; max-width: 22rem; }
   .materials { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .examples li { grid-template-columns: minmax(0, 1fr); }
-  .examples h3 { padding-top: 0; grid-auto-flow: column; align-items: center; }
+  /* equal outer columns keep the name centred on the row, whatever the sticker's width */
+  .examples h3 { padding-top: 0; grid-template-columns: 1fr auto 1fr; align-items: center; }
 }

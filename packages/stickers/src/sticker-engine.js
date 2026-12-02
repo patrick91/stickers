@@ -174,7 +174,7 @@ vec3 stock(int kind, vec2 m, vec3 Nw, out vec3 glint) {
     vec2 uv = 0.5 + toPage(vL) * uMirrorMap.xy * 0.90 + toPage(Nw.xy) * 0.56;
     uv.x = 0.5 + (uv.x - 0.5) * uMirrorMap.z;
     float inset = min(min(uv.x, uv.y), 1.0 - max(uv.x, uv.y));
-    vec4 frame = texture(uMirror, uv);
+    vec4 frame = textureLod(uMirror, uv, 0.0);           // no mipmaps; and this runs only where the sticker is
     return mix(chrome, frame.rgb * 0.95 + 0.015, frame.a * 0.96 * smoothstep(-0.06, 0.01, inset));
   }
   if (kind == 5) {                                         // pixie dust: fine shimmer over bands of pastel
@@ -219,7 +219,9 @@ float glowNear(vec2 p, float lod) {
   return min(min(through.r, through.g), through.b);
 }
 
-vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
+// raw is the artwork at m, sampled by the caller: this runs only for pixels the sticker covers,
+// and a mipmapped lookup needs every pixel of its 2x2 block to take part.
+vec4 shadeFront(vec2 m, vec3 N, vec3 s, vec4 raw, float flapSh) {
   int kind = int(uFin.y + 0.5);
   // the laminate is never perfectly flat
   vec2 wv = vec2(vnoise(m * 0.03 + uSeed), vnoise(m * 0.03 + uSeed + 31.7)) - 0.5;
@@ -227,7 +229,6 @@ vec4 shadeFront(vec2 m, vec3 N, vec3 s, float flapSh) {
 
   vec3 glint;
   vec3 mat = stock(kind, m, Nw, glint);
-  vec4 raw = texture(uArt, m / uSize + 0.5);
   vec4 ink = raw * uLay.z;
   vec3 through = ink.rgb + 1.0 - ink.a;                    // what the ink lets through of the stock beneath
   // borderless: the artwork's own edge is the cut, so a soft edge pixel is less sticker, not thinner ink
@@ -319,25 +320,34 @@ void main() {
   vec3 nL = x <= 0.0 ? vec3(0.0, 0.0, 1.0) : vec3(-n * t, ct);
   vec3 sL = shape(mL);
   float cL = cover(sL.r);
-
-  // upper sheet: the rest of the curl and the loose flap (adhesive side up)
-  float dU = upperDist(x, R);
-  vec2 mU = qf + n * dU;
-  float slope = RISE * smoothstep(0.0, 2.0 * R, -x);
-  vec3 nU = x <= 0.0 ? normalize(vec3(n * slope, 1.0)) : vec3(n * t, ct);
-  float cU = cover(shape(mU).r) * uLay.y;
+  vec4 raw = texture(uArt, mL / uSize + 0.5);
 
   float H = max(uLift, 0.0);
+  // upper sheet: the rest of the curl and the loose flap (adhesive side up). A sticker lying flat
+  // has its fold line far off (see _draw), so it has neither, and casts no flap shadow.
+  vec4 back = vec4(0.0);
+  float s3 = 0.0, flapSh = 0.0;
+  if (uFold.z < 5e4) {
+    float dU = upperDist(x, R);
+    vec2 mU = qf + n * dU;
+    float slope = RISE * smoothstep(0.0, 2.0 * R, -x);
+    vec3 nU = x <= 0.0 ? normalize(vec3(n * slope, 1.0)) : vec3(n * t, ct);
+    float cU = cover(shape(mU).r) * uLay.y;
+    back = shadeBack(mU, nU) * cU;
+    s3 = flapShadow(q, H, R) * 0.38;
+    flapSh = flapShadow(q, 0.0, R) * uLay.x;
+  }
+
   float s1 = lowerOcc(q - uSh * (H + 1.2), 1.3 + 0.5 * H, R) * mix(0.42, 0.27, clamp(H / 24.0, 0.0, 1.0));
   float s2 = lowerOcc(q, 3.5 + 0.5 * H, R) * 0.13 * (1.0 - clamp(H / 14.0, 0.0, 1.0));
-  float s3 = flapShadow(q, H, R) * 0.38;
   float sh = 1.0 - (1.0 - s1) * (1.0 - s2) * (1.0 - s3);
   int kind = int(uFin.y + 0.5);
   if (kind == 2) sh *= mix(0.3, 1.0, textureLod(uArt, (q - uSh * (H + 1.2)) / uSize + 0.5, 2.5).a);   // clear film barely casts one
   vec4 col = vec4(0.0, 0.0, 0.0, sh * uShadow * uLay.x);
 
-  vec4 sheet = shadeFront(mL, nL, sL, flapShadow(q, 0.0, R) * uLay.x) * cL;
-  vec4 back = shadeBack(mU, nU) * cU;
+  // most of the quad is shadow or nothing: shade the sticker only where it covers the pixel
+  vec4 sheet = vec4(0.0);
+  if (cL > 0.0) sheet = shadeFront(mL, nL, sL, raw, flapSh) * cL;
   sheet = (sheet * (1.0 - back.a) + back) * rim;
   // its light spills onto the page: a tight rim and a wide faint one, as much as the ink at the
   // nearest edge lets out, and only from the part still stuck down: the shape on this side of the fold
@@ -371,11 +381,15 @@ const INF = 1e20;
 
 // Felzenszwalb & Huttenlocher squared distance transform, one line at a time.
 function edt1d(grid, offset, stride, n, f, v, z) {
+  // A line of one value comes out unchanged. Outside the artwork's box most lines are.
+  let same = 1;
+  while (same < n && grid[offset + same * stride] === grid[offset]) same++;
+  if (same === n) return;
   v[0] = 0; z[0] = -INF; z[1] = INF; f[0] = grid[offset];
   for (let q = 1, k = 0, s = 0; q < n; q++) {
     f[q] = grid[offset + q * stride];
     const q2 = q * q;
-    do { const r = v[k]; s = (f[q] - f[r] + q2 - r * r) / (q - r) / 2; } while (s <= z[k] && --k > -1);
+    do { const r = v[k]; s = (f[q] - f[r] + q2 - r * r) / (2 * (q - r)); } while (s <= z[k] && --k > -1);
     k++; v[k] = q; z[k] = s; z[k + 1] = INF;
   }
   for (let q = 0, k = 0; q < n; q++) {
@@ -390,8 +404,9 @@ function edt(grid, w, h) {
   for (let x = 0; x < w; x++) edt1d(grid, x, w, h, f, v, z);
   for (let y = 0; y < h; y++) edt1d(grid, y * w, 1, w, f, v, z);
 }
-// Signed distance (in cells, negative inside) from an anti-aliased coverage map.
-function signedDistance(cov, w, h) {
+// Signed distance (in cells, negative inside) from an anti-aliased coverage map. With outsideOnly,
+// cells inside the shape read 0 instead, and it takes one distance transform rather than two.
+function signedDistance(cov, w, h, outsideOnly) {
   const n = w * h, outer = new Float64Array(n), inner = new Float64Array(n), out = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     let a = cov[i];
@@ -404,7 +419,9 @@ function signedDistance(cov, w, h) {
     else if (a <= 0) { outer[i] = INF; inner[i] = 0; }
     else { const d = 0.5 - a; outer[i] = d > 0 ? d * d : 0; inner[i] = d < 0 ? d * d : 0; }
   }
-  edt(outer, w, h); edt(inner, w, h);
+  edt(outer, w, h);
+  if (outsideOnly) { for (let i = 0; i < n; i++) out[i] = Math.sqrt(outer[i]); return out; }
+  edt(inner, w, h);
   for (let i = 0; i < n; i++) out[i] = Math.sqrt(outer[i]) - Math.sqrt(inner[i]);
   return out;
 }
@@ -511,7 +528,7 @@ export class Sticker {
     this.ground = 1;                 // brightness of the page under its home, for the residue mark
     this.fly = null;
 
-    this.texArt = null; this.texSdf = null;
+    this.shape = null;
     this.setImage(def.image);
   }
 
@@ -520,59 +537,74 @@ export class Sticker {
 
   setImage(image) {
     const iw = image.naturalWidth || image.videoWidth || image.width, ih = image.naturalHeight || image.videoHeight || image.height;
-    const w = this.width, h = w * ih / iw;
-    const pad = this.border + 10;
-    const W = w + pad * 2, H = h + pad * 2;
-    const ts = Math.min(this.engine.texScale, 2048 / Math.max(W, H));
-    const cv = document.createElement('canvas');
-    cv.width = Math.round(W * ts); cv.height = Math.round(H * ts);
-    const g = cv.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(image, pad * ts, pad * ts, w * ts, h * ts);
-    this.w = w; this.h = h; this.W = W; this.H = H; this.canvas = cv;
+    const engine = this.engine, src = image instanceof HTMLImageElement ? image.currentSrc || image.src : '';
+    // Stickers cut the same way from the same image file share one shape: its outline and both textures.
+    const key = src ? [src, image.crossOrigin, iw, ih, this.width, this.border, this.cut, this.fillHoles].join(' ') : null;
+    let shape = key && engine._shapes.get(key);
+    if (!shape) {
+      const w = this.width, h = w * ih / iw;
+      const pad = this.border + 10;
+      const W = w + pad * 2, H = h + pad * 2;
+      const ts = Math.min(engine.texScale, 2048 / Math.max(W, H));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(W * ts); cv.height = Math.round(H * ts);
+      const g = cv.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(image, pad * ts, pad * ts, w * ts, h * ts);
+      shape = { key, refs: 0, w, h, W, H, canvas: cv, texArt: null, texSdf: null };
+      this._buildShape(shape);
+      engine._upload(shape);
+      if (key) engine._shapes.set(key, shape);
+    }
+    shape.refs++;
+    if (this.shape) engine._unref(this.shape);
+    this.shape = shape;
+    const { w, h } = shape;
+    this.w = w; this.h = h; this.W = shape.W; this.H = shape.H;
     this.rMax = clamp(Math.min(w, h) * 0.09, 7, 22) * this.byTack(1.5, 1, 0.8);
     this.hoverLift = clamp(Math.min(w, h) * 0.1, 8, 17) * this.byTack(1.8, 1, 0.45);
-    this._buildShape();
-    this.engine._upload(this);
+    engine.invalidate();
   }
 
   /** A value for a low-tack, an ordinary and a hi-tack sticker, blended by this one's tack. */
   byTack(low, mid, high) { const t = this.tack; return t < 0.5 ? low + (mid - low) * t * 2 : mid + (high - mid) * (t - 0.5) * 2; }
 
   // Die-cut outline: grow the artwork's alpha by `border`, rounding inside corners too.
-  _buildShape() {
+  _buildShape(shape) {
+    const { canvas, w, h, W, H } = shape;
     // a borderless cut runs right along the artwork's edge, so it needs a finer outline than a bordered one
-    const k = Math.min(1, (this.border <= 0 ? 420 : 240) / Math.max(this.canvas.width, this.canvas.height));
-    const gw = Math.max(8, Math.round(this.canvas.width * k)), gh = Math.max(8, Math.round(this.canvas.height * k));
+    const k = Math.min(1, (this.border <= 0 ? 420 : 240) / Math.max(canvas.width, canvas.height));
+    const gw = Math.max(8, Math.round(canvas.width * k)), gh = Math.max(8, Math.round(canvas.height * k));
     const small = document.createElement('canvas');
     small.width = gw; small.height = gh;
     const g = small.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
-    g.drawImage(this.canvas, 0, 0, gw, gh);
+    g.drawImage(canvas, 0, 0, gw, gh);
     const px = g.getImageData(0, 0, gw, gh).data;        // throws for a cross-origin image served without CORS
-    const n = gw * gh, cell = this.W / gw;
+    const n = gw * gh, cell = W / gw;
     const cov = new Float32Array(n);
     for (let i = 0; i < n; i++) cov[i] = px[i * 4 + 3] / 255;
     if (this.cut !== 'contour') {
       // cut to a plain shape that fills the artwork's box, whatever the artwork's own outline
-      const rx = this.w / 2, ry = this.h / 2, corner = this.cut === 'rounded' ? Math.min(rx, ry) * 0.24 : 0;
+      const rx = w / 2, ry = h / 2, corner = this.cut === 'rounded' ? Math.min(rx, ry) * 0.24 : 0;
       for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-        const lx = ((x + 0.5) / gw - 0.5) * this.W, ly = ((y + 0.5) / gh - 0.5) * this.H;
+        const lx = ((x + 0.5) / gw - 0.5) * W, ly = ((y + 0.5) / gh - 0.5) * H;
         let d;
         if (this.cut === 'circle') d = (Math.hypot(lx / rx, ly / ry) - 1) * Math.min(rx, ry);
         else { const qx = Math.abs(lx) - rx + corner, qy = Math.abs(ly) - ry + corner; d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - corner; }
         cov[y * gw + x] = clamp(0.5 - d / cell, 0, 1);
       }
     }
-    const d1 = signedDistance(cov, gw, gh);
     const round = this.border <= 0 ? 0 : Math.max(2, this.border * 0.7);   // with no border there is nothing to round into
+    // Growing by half a cell or more covers every cell inside the artwork fully, however deep it is.
+    const d1 = signedDistance(cov, gw, gh, (this.border + round) / cell >= 0.5);
     for (let i = 0; i < n; i++) cov[i] = clamp(0.5 - (d1[i] * cell - (this.border + round)) / cell, 0, 1);
     if (this.fillHoles) fillEnclosedCoverage(cov, gw, gh);
     const d2 = signedDistance(cov, gw, gh);
     const sd = new Float32Array(n);
     // A borderless contour normally clips to artwork alpha. Filled holes need the stock mask instead.
-    this.trim = this.border <= 0 && this.cut === 'contour' && !this.fillHoles;
-    const inset = this.trim ? -0.8 : 0;
+    const trim = shape.trim = this.border <= 0 && this.cut === 'contour' && !this.fillHoles;
+    const inset = trim ? -0.8 : 0;
     for (let i = 0; i < n; i++) sd[i] = d2[i] * cell + round + inset;
 
     const tex = new Float32Array(n * 4), edge = [];
@@ -580,19 +612,17 @@ export class Sticker {
       const i = y * gw + x;
       const l = sd[y * gw + Math.max(0, x - 1)], r = sd[y * gw + Math.min(gw - 1, x + 1)];
       const u = sd[Math.max(0, y - 1) * gw + x], d = sd[Math.min(gh - 1, y + 1) * gw + x];
-      const dx = r - l, dy = d - u, len = Math.hypot(dx, dy) || 1;
+      const dx = r - l, dy = d - u, len = Math.sqrt(dx * dx + dy * dy) || 1;   // Math.hypot is several times slower
       tex[i * 4] = sd[i]; tex[i * 4 + 1] = dx / len; tex[i * 4 + 2] = dy / len;
       if (sd[i] <= 0 && (l > 0 || r > 0 || u > 0 || d > 0))
-        edge.push([((x + 0.5) / gw - 0.5) * this.W, ((y + 0.5) / gh - 0.5) * this.H]);
+        edge.push([((x + 0.5) / gw - 0.5) * W, ((y + 0.5) / gh - 0.5) * H]);
     }
-    this.sd = sd; this.gw = gw; this.gh = gh; this.sdfTex = tex;
-    this.hull = convexHull(edge);
-    this.reach = Math.hypot(this.W, this.H) / 2;
+    Object.assign(shape, { sd, gw, gh, sdfTex: tex, hull: convexHull(edge), reach: Math.hypot(W, H) / 2 });
   }
 
   // Signed distance and outward direction at a local point.
   sample(lx, ly) {
-    const gw = this.gw, gh = this.gh, sd = this.sd;
+    const { gw, gh, sd } = this.shape;
     const at = (x, y) => {
       const fx = clamp((x / this.W + 0.5) * gw - 0.5, 0, gw - 1.001), fy = clamp((y / this.H + 0.5) * gh - 0.5, 0, gh - 1.001);
       const ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, i = iy * gw + ix;
@@ -606,7 +636,7 @@ export class Sticker {
   // Furthest the die-cut shape reaches in direction (nx, ny).
   support(nx, ny) {
     let m = -INF;
-    for (const p of this.hull) { const d = p[0] * nx + p[1] * ny; if (d > m) m = d; }
+    for (const p of this.shape.hull) { const d = p[0] * nx + p[1] * ny; if (d > m) m = d; }
     return m;
   }
 
@@ -654,6 +684,7 @@ export class StickerEngine {
   constructor(options) {
     this.opts = Object.assign({}, DEFAULTS, options);
     this.stickers = [];
+    this._shapes = new Map();          // shared shapes by artwork and cut, see Sticker#setImage
     this.pointer = { cx: 0, cy: 0, x: 0, y: 0, type: 'mouse', seen: false };
     this.env = { x: 0, y: 0 };
     this.tilt = { x: 0, y: 0, rest: null };
@@ -667,7 +698,7 @@ export class StickerEngine {
     this.win = { top: 0, w: 0, h: 0 };
     this.docW = 1; this.docH = 1; this.origin = { x: 0, y: 0 };
     this._tx = 0; this._ty = 0; this._vw = 0; this._vh = 0;
-    this._dirty = true; this._raf = 0; this._off = []; this._eatClick = false;
+    this._dirty = true; this._raf = 0; this._off = []; this._eatClick = false; this._redraw = true; this._lit = false;
     this.saved = {};
     if (this.opts.persist) { try { this.saved = JSON.parse(localStorage.getItem(this.opts.persist) || '{}') || {}; } catch (_) {} }
 
@@ -704,7 +735,9 @@ export class StickerEngine {
     this.mirror.source = null;
     if (this.gl) {
       this.gl.deleteTexture(this.mirror.texture);
-      for (const s of this.stickers) { this.gl.deleteTexture(s.texArt); this.gl.deleteTexture(s.texSdf); }
+      const shapes = new Set(this._shapes.values());
+      for (const s of this.stickers) shapes.add(s.shape);
+      for (const shape of shapes) this._free(shape);
       const lose = this.gl.getExtension('WEBGL_lose_context');
       if (lose) lose.loseContext();
     }
@@ -752,29 +785,37 @@ export class StickerEngine {
     gl.clearColor(0, 0, 0, 0);
   }
 
-  _upload(s) {
+  _upload(shape) {
     const gl = this.gl;
     if (!gl) return;
-    if (!s.texArt) { s.texArt = gl.createTexture(); s.texSdf = gl.createTexture(); }
+    if (!shape.texArt) { shape.texArt = gl.createTexture(); shape.texSdf = gl.createTexture(); }
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, s.texArt);
+    gl.bindTexture(gl.TEXTURE_2D, shape.texArt);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.canvas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shape.canvas);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.bindTexture(gl.TEXTURE_2D, s.texSdf);
+    gl.bindTexture(gl.TEXTURE_2D, shape.texSdf);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, s.gw, s.gh, 0, gl.RGBA, gl.FLOAT, s.sdfTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, shape.gw, shape.gh, 0, gl.RGBA, gl.FLOAT, shape.sdfTex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    s.sdfTex = null;
+    shape.sdfTex = null;
     this.invalidate();
   }
+
+  // A shape no sticker uses any more is kept until the next frame, so artwork that is removed and
+  // added again at once, as a framework does when a prop changes, finds it still there.
+  _unref(shape) {
+    if (--shape.refs > 0) return;
+    if (shape.key) this.invalidate(); else this._free(shape);
+  }
+  _free(shape) { if (this.gl) { this.gl.deleteTexture(shape.texArt); this.gl.deleteTexture(shape.texSdf); } }
 
   // ------------------------------------------------------------ public
 
@@ -795,7 +836,7 @@ export class StickerEngine {
     if (this.hover === s) this._setHover(null);
     if (this.pending && this.pending.s === s) this._cancelPending();
     this.stickers.splice(i, 1);
-    if (this.gl) { this.gl.deleteTexture(s.texArt); this.gl.deleteTexture(s.texSdf); }
+    this._unref(s.shape);
     this.invalidate();
   }
 
@@ -864,7 +905,9 @@ export class StickerEngine {
     if (i >= 0 && i < this.stickers.length - 1) { this.stickers.splice(i, 1); this.stickers.push(s); }
   }
 
-  invalidate() { if (!this._raf && this.ok) this._raf = requestAnimationFrame(this._tick); }
+  invalidate() { this._redraw = true; this._wake(); }
+  // A frame that only draws if something on screen changed, see _tick.
+  _wake() { if (!this._raf && this.ok) this._raf = requestAnimationFrame(this._tick); }
 
   hitTest(x, y, slop) {
     for (let i = this.stickers.length - 1; i >= 0; i--) if (this.stickers[i].contains(x, y, slop)) return this.stickers[i];
@@ -908,9 +951,9 @@ export class StickerEngine {
     const h = Math.min(this._vh + 2 * this.opts.overscan, this.docH), w = this.docW;
     const top = clamp(sy - this.opts.overscan, 0, Math.max(0, this.docH - h));
     const pw = Math.round(w * this.dpr), ph = Math.round(h * this.dpr);
-    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = w + 'px'; cv.style.height = h + 'px'; this._redraw = true; }
     const tx = -this.origin.x, ty = top - this.origin.y;
-    if (tx !== this._tx || ty !== this._ty) { cv.style.transform = `translate(${tx}px,${ty}px)`; this._tx = tx; this._ty = ty; }
+    if (tx !== this._tx || ty !== this._ty) { cv.style.transform = `translate(${tx}px,${ty}px)`; this._tx = tx; this._ty = ty; this._redraw = true; }
     win.top = top; win.w = w; win.h = h;
   }
 
@@ -946,7 +989,7 @@ export class StickerEngine {
     const scheme = window.matchMedia('(prefers-color-scheme: dark)');
     if (scheme.addEventListener) on(scheme, 'change', retheme);
     if (window.MutationObserver) {
-      const watch = new MutationObserver(retheme);
+      const watch = this._watch = new MutationObserver(retheme);
       watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
       this._off.push(() => watch.disconnect());
     }
@@ -954,7 +997,13 @@ export class StickerEngine {
     on(this.canvas, 'webglcontextlost', (e) => e.preventDefault());
     on(this.canvas, 'webglcontextrestored', () => {
       this._initGL();
-      for (const s of this.stickers) { s.texArt = s.texSdf = null; s._buildShape(); this._upload(s); }
+      for (const [key, shape] of this._shapes) if (!shape.refs) this._shapes.delete(key);
+      const rebuilt = new Set();
+      for (const s of this.stickers) {
+        if (rebuilt.has(s.shape)) continue;
+        rebuilt.add(s.shape);
+        s.shape.texArt = s.shape.texSdf = null; s._buildShape(s.shape); this._upload(s.shape);
+      }
     });
     if (window.ResizeObserver) {
       this._ro = new ResizeObserver(() => { this._dirty = true; this.invalidate(); });
@@ -982,7 +1031,12 @@ export class StickerEngine {
     this.invalidate();
   }
   _touchHit(e) { const t = e.changedTouches[0]; return !!t && !this.explodeTarget && !!this.hitTest(t.clientX + window.scrollX, t.clientY + window.scrollY, 7); }
-  _selectable(on) { const st = document.documentElement.style; st.userSelect = on ? '' : 'none'; st.webkitUserSelect = on ? '' : 'none'; }
+  _selectable(on) {
+    const st = document.documentElement.style;
+    st.userSelect = on ? '' : 'none'; st.webkitUserSelect = on ? '' : 'none';
+    // Not a theme change, so it needs no re-measure; pass on anything else that changed meanwhile.
+    if (this._watch && this._watch.takeRecords().some(r => r.attributeName !== 'style')) { this._dirty = true; this.invalidate(); }
+  }
 
   _setHover(s) {
     if (s === this.hover) return;
@@ -1036,7 +1090,7 @@ export class StickerEngine {
     if (p && e.pointerId === p.id && Math.hypot(e.clientX - p.cx, e.clientY - p.cy) > 9) this._cancelPending();
     if (this.active && e.pointerId !== this.pointerId) return;
     this._point(e);
-    this.invalidate();
+    this._wake();
   }
 
   _up(e, cancelled) {
@@ -1090,8 +1144,10 @@ export class StickerEngine {
   _sync(s, sx, sy) {
     if (s.anchor) {
       const r = s.anchor.getBoundingClientRect();
+      const { hx, hy, scale, hidden } = s;
       s.hidden = r.width === 0;
       if (!s.hidden) { s.hx = r.left + r.width / 2 + sx; s.hy = r.top + r.height / 2 + sy; s.scale = r.width / s.width; }
+      if (s.hx !== hx || s.hy !== hy || s.scale !== scale || s.hidden !== hidden) this._redraw = true;   // the layout moved it
     }
     if (s.state === 'idle' || s.state === 'peel') { s.x = s.hx + s.ox; s.y = s.hy + s.oy; }
   }
@@ -1197,6 +1253,7 @@ export class StickerEngine {
   _tick(now) {
     this._raf = 0;
     if (!this.ok) return;
+    for (const [key, shape] of this._shapes) if (!shape.refs) { this._shapes.delete(key); this._free(shape); }
     let dt = (now - (this._last || now)) / 1000;
     this._last = now;
     if (!(dt > 0) || dt > 0.1) dt = 1 / 60;
@@ -1207,6 +1264,7 @@ export class StickerEngine {
     const sx = window.scrollX, sy = window.scrollY, P = this.pointer;
     P.x = P.cx + sx; P.y = P.cy + sy;
     for (const s of this.stickers) this._sync(s, sx, sy);
+    const hover = this.hover;
     if (!this.active && !this.explodeTarget && P.type !== 'touch') this._setHover(P.seen ? this.hitTest(P.x, P.y, 1) : null);
 
     // highlights slide a little as the device tilts, as if the viewer moved their head
@@ -1223,7 +1281,12 @@ export class StickerEngine {
     }
     for (const s of this.stickers) if (this._step(s, dt)) busy = true;
     this._placeWindow(sy);
-    this._render(sx, sy);
+    // A pointer moving over bare page changes nothing on screen, unless a reflective sticker in view
+    // follows it. Every other reason for a frame comes through invalidate().
+    if (this._redraw || busy || this.active || this.hover || this.hover !== hover || this._lit) {
+      this._redraw = false;
+      this._render(sx, sy);
+    }
     if (busy) this.invalidate();
   }
 
@@ -1243,15 +1306,17 @@ export class StickerEngine {
       if (s.hidden) continue;
       const home = s.state === 'idle' && s.tau < 0.02 && s.lift < 0.5 && Math.abs(s.ox) + Math.abs(s.oy) < 0.5 && Math.abs(s.rot - s.baseRot) < 0.002 && e < 0.002;
       if ((home && s.age >= 1) || s.tack < 0.02) continue;   // hidden under its own sticker, or a low-tack one that leaves nothing
-      const reach = (s.reach + 4) * s.scale;
+      const reach = (s.shape.reach + 4) * s.scale;
       if (s.hy + reach < win.top || s.hy - reach > win.top + win.h) continue;
       this._drawMark(s);
     }
     gl.uniform1f(this.u.uMark, 0);
+    this._lit = false;
     for (const s of this.stickers) {
       if (s.hidden) continue;
-      const reach = (s.reach + 60 + 2.5 * s.tau) * s.scale + 80 * e;
+      const reach = (s.shape.reach + 60 + 2.5 * s.tau) * s.scale + 80 * e;
       if (s.y + reach < win.top || s.y - reach > win.top + win.h) continue;
+      if (s.finish.kind === 8) this._lit = true;             // lit by the pointer
       if (e < 0.002) { this._draw(s, 0, 0, 0, null); continue; }
       const gap = 40 * s.size * e;
       this._draw(s, e, 1.5 * gap, 6 * e, [1, 0, 0, 0]);
@@ -1275,8 +1340,8 @@ export class StickerEngine {
     gl.uniform1f(u.uSeed, s.seed);
     gl.uniform1f(u.uMark, this.opts.residue * s.byTack(0, 1, 1.9));
     gl.uniform1f(u.uGround, s.ground);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.texArt);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, s.texSdf);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.shape.texArt);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, s.shape.texSdf);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -1291,7 +1356,10 @@ export class StickerEngine {
     const tau = e > 0.002 ? 0 : s.tau;
     const R = s.radius(tau);
     const lift = s.lift + extraLift;
-    const margin = 34 + 2.6 * Math.max(0, lift) + (tau > 0.3 ? 1.3 * tau + 3 * R + 24 : 0) + (s.finish.kind === 10 ? 18 : 0);
+    // Room around the texture for what spills out of it. Lying flat, the shadow stays inside the
+    // texture's 10px padding; a peeled flap's shadow and a glowing sticker's light reach far beyond.
+    const wide = tau > 0.3 || s.finish.kind === 10;
+    const margin = (wide ? 34 : 4) + 2.6 * Math.max(0, lift) + (tau > 0.3 ? 1.3 * tau + 3 * R + 24 : 0) + (s.finish.kind === 10 ? 18 : 0);
     gl.uniform4f(u.uRect, -s.W / 2 - margin, -s.H / 2 - margin, s.W / 2 + margin, s.H / 2 + margin);
     gl.uniform2f(u.uSize, s.W, s.H);
     if (tau > 0.02) gl.uniform3f(u.uFold, s.nx, s.ny, s.support(s.nx, s.ny) - tau);
@@ -1315,15 +1383,15 @@ export class StickerEngine {
       }
     }
     gl.uniform1f(u.uGlow, 1 - smooth(0.15, 0.5, s.ground));
-    gl.uniform1f(u.uTrim, s.trim ? 1 : 0);
+    gl.uniform1f(u.uTrim, s.shape.trim ? 1 : 0);
     gl.uniform3fv(u.uPaper, s.paper);
     gl.uniform3fv(u.uBack, s.back);
     gl.uniform1f(u.uAlpha, s.age);
     gl.uniform4fv(u.uLay, layers || [1, 1, 1, 1]);
     gl.uniform1f(u.uPx, 1 / (this.dpr * k * (1 - 0.3 * e)));
     gl.uniform1f(u.uSeed, s.seed);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.texArt);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, s.texSdf);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.shape.texArt);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, s.shape.texSdf);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 }

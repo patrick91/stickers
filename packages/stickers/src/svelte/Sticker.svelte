@@ -14,14 +14,14 @@
   });
 </script>
 
-<span bind:this={anchor} class={className} {style} style:--sticker-width={`${width}px`}>
+<span bind:this={anchor} class={className} {style} style:--sticker-width={width ? `${width}px` : undefined}>
   <img bind:this={image} crossorigin={crossOrigin} {src} {alt} {width} {height} draggable="false" style:transform={`rotate(${rotate}deg)`} />
 </span>
 
 <style>
   span {
     display: inline-block;
-    width: var(--sticker-width);
+    width: var(--sticker-width, auto);
     max-width: 100%;
     line-height: 0;
     user-select: none;

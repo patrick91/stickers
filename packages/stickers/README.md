@@ -114,7 +114,7 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 
 | Sticker option | Default | What it does |
 |---|---|---|
-| `width`, `height` | Required width in React/Svelte, optional height | Reserve layout space. Use CSS to make the box fluid. |
+| `width`, `height` | The image's width | Width in CSS pixels, which also sets the texture resolution. Without it the sticker takes its CSS width, or the image's own, and takes no space until the image loads. With `width`, `height` reserves the space before then. |
 | `alt` | Empty | Accessible name. Omit it for decorative stickers. |
 | `rotate` | `0` | Initial rotation in degrees. Use `rotation` with `mountSticker()`. |
 | `finish` | `'gloss'` | Surface material. |
@@ -243,7 +243,7 @@ What `add()` returns and `engine.stickers` holds. Its type is exported as `Engin
 
 `<StickerProvider>` takes the engine options as props. It creates the engine after it mounts and destroys it when it unmounts.
 
-`<Sticker>` takes `src`, `width` (required), `height`, `alt`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, `crossOrigin`, `className`, and `style`. It renders a `span` around an `img`, which server rendering outputs as plain markup. Changing `src`, `width`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, or `crossOrigin` rebuilds the sticker.
+`<Sticker>` takes `src`, `width`, `height`, `alt`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, `crossOrigin`, `className`, and `style`. It renders a `span` around an `img`, which server rendering outputs as plain markup. Changing `src`, `width`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, or `crossOrigin` rebuilds the sticker.
 
 `useStickers()` returns the nearest provider's engine, or `null` during server rendering, before the provider mounts, and without WebGL2.
 

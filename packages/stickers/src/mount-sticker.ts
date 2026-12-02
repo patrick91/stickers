@@ -2,10 +2,15 @@ import { StickerEngine } from './sticker-engine.js';
 import type { EngineOptions, Sticker, StickerOptions } from './sticker-engine.js';
 
 /** Shared artwork props for the framework adapters. */
-export interface StickerImageProps extends Pick<StickerOptions, 'width' | 'id' | 'finish' | 'cut' | 'border' | 'fillHoles'> {
+export interface StickerImageProps extends Pick<StickerOptions, 'id' | 'finish' | 'cut' | 'border' | 'fillHoles'> {
   /** Transparent artwork, served from the same origin or with CORS. */
   src: string;
-  /** Reserve layout space before the image loads. */
+  /**
+   * Width in CSS px, which also sets the texture resolution. Without it, the sticker takes the width
+   * CSS gives it, or the image's own width, and its space is unknown until the image loads.
+   */
+  width?: number;
+  /** With width, reserves the sticker's space before the image loads. */
   height?: number;
   alt?: string;
   /** Initial rotation, in degrees. */

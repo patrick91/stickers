@@ -17,14 +17,24 @@ npm test
 npm run build
 ```
 
-The package is **not published to npm**. To try it in another React app, pack it locally and install that file from the other app:
+Install the package with `npm install @patrick91/stickers`. To try unreleased changes in another app, pack them and install that file from the other app:
 
 ```sh
 npm pack --workspace @patrick91/stickers
 npm install /path/to/stickers/patrick91-stickers-0.2.0.tgz
 ```
 
-See the [package README](./packages/stickers/README.md) for usage and the API for each integration.
+See the [package README](./packages/stickers/README.md) for usage and the full API.
+
+## Publish the package
+
+1. Set the new `version` in `packages/stickers/package.json`, and describe the release at the top of [`packages/stickers/CHANGELOG.md`](./packages/stickers/CHANGELOG.md).
+2. Run `npm run check && npm test`.
+3. Run `npm publish --workspace @patrick91/stickers`. Packing rebuilds `dist` first, and the package publishes as public. Use `--dry-run` to list the files without publishing.
+
+## Licence
+
+The code in this repository is MIT licensed; see [`LICENSE`](./LICENSE). The `@patrick91/stickers` package ships the same licence. The licence doesn't cover the artwork: the sticker images in `site/public/stickers` and their sources in `site/art`, the project and laptop logos, and the fonts. The third-party ones keep their own licences, listed below and next to the files.
 
 The project-logo sticker sheets use SVGs from [Devicon v2.18.0](https://github.com/devicons/devicon/tree/v2.18.0) (commit `ff435a0fff0391aefbf70d63a3fe7cfe64f82df0`). The original file names and [Devicon license](./site/public/stickers/projects/LICENSE.txt) are kept alongside the SVGs. The FastAPI sticker uses the mark from the [FastAPI project’s official teal vector logo](https://github.com/fastapi/fastapi/blob/f0a982fba97c78dc5390dacb63cdb8961f759144/docs/en/docs/img/logo-teal-vector.svg). The logos are trademarks of their respective owners and are shown to identify the projects. The ghost in the materials section is the Ghost from Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (flat style, MIT licence in [`site/public/stickers/ghost-LICENSE.txt`](./site/public/stickers/ghost-LICENSE.txt)). The laptop lid logos on the home page are listed in [`site/public/laptops/LICENSE.txt`](./site/public/laptops/LICENSE.txt).
 
@@ -55,6 +65,6 @@ The WebP decodes to the same pixels as the PNG and is about 40% smaller. The AVI
 
 ## Deploy the site
 
-Cloudflare Workers Builds connects the existing `patrick91-stickers` Worker to this private repo. Pushes to `main` run `npm run check && npm test && npm run build` on Node.js 22, then `npx wrangler deploy` if the build passes. Preview builds are disabled. Cloudflare manages the deployment credential; GitHub Actions is only used for CI and has no Cloudflare secrets.
+Cloudflare Workers Builds connects the existing `patrick91-stickers` Worker to this repo. Pushes to `main` run `npm run check && npm test && npm run build` on Node.js 22, then `npx wrangler deploy` if the build passes. Preview builds are disabled. Cloudflare manages the deployment credential; GitHub Actions is only used for CI and has no Cloudflare secrets.
 
 To deploy manually, authenticate Wrangler to the Cloudflare account that owns `patrick.wtf` and run `npm run deploy`. The Vite output in `site/dist` is served as Workers Static Assets at [stickers.patrick.wtf](https://stickers.patrick.wtf/).

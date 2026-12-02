@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0
+
+The first release on npm.
+
+- One WebGL2 engine with adapters for plain JavaScript (`@patrick91/stickers`), Web Components (`@patrick91/stickers/web-components`), React (`@patrick91/stickers/react`) and Svelte (`@patrick91/stickers/svelte`).
+- 14 finishes, contour, circle, rectangle and rounded cuts, filled holes, remembered positions, an exploded view, and a `mirror` finish that can reflect a frame you supply.
+- Stickers cut the same way from the same image file share one outline and one set of textures.
+- `mountSticker()` and every adapter build outlines a few at a time between frames, artwork on screen first, so a page full of stickers doesn't freeze while it loads.
+- `<peel-sticker>` accepts its `img` inside a `picture`, to serve AVIF or WebP with a fallback.
+
+**Coming from 0.1**, a version that was only shared as a packed file: import the React components from `@patrick91/stickers/react`. The package root now exports the framework-free API and the shared types.

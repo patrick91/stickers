@@ -75,6 +75,8 @@ export interface EngineOptions {
   persist?: string | null;
   /** Strength of the faint ghost a sticker leaves where it was first stuck. Default 1; 0 turns it off. */
   residue?: number;
+  /** Highlights slide as a phone or tablet tilts. iOS asks for permission on the first tap. Default false. */
+  gyroscope?: boolean;
 }
 
 export class Sticker {

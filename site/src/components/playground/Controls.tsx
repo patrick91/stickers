@@ -197,6 +197,11 @@ export function Controls({ settings, set, own, onOwn, reset }: {
             onChange={event => set('hoverPeel', event.currentTarget.checked)} />
           Lift edges on hover
         </label>
+        <label className="wb-check">
+          <input type="checkbox" name="gyroscope" checked={settings.gyroscope}
+            onChange={event => set('gyroscope', event.currentTarget.checked)} />
+          Tilt highlights with the device
+        </label>
       </div>
       <div className="wb-reset">
         <button className="wb-button" type="button" onClick={reset}>

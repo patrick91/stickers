@@ -131,4 +131,5 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `shadow` | `0.55` | Shadow opacity. |
 | `touchHold` | `170` | Milliseconds to hold before dragging a sticker on a touch screen. |
 | `hoverPeel` | `true` | Slightly lift a sticker edge under the mouse. |
+| `gyroscope` | `false` | Slide the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap. |
 | `zIndex` | `30` | Stacking order of the canvas. |

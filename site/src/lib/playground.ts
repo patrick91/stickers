@@ -30,7 +30,7 @@ export const CUTS = {
   rounded: 'Rounded rectangle',
 } satisfies Record<StickerCut, string>;
 
-export type PeelOptions = Required<Pick<EngineOptions, 'shadow' | 'residue' | 'hoverPeel' | 'detachAt' | 'touchHold'>>;
+export type PeelOptions = Required<Pick<EngineOptions, 'shadow' | 'residue' | 'hoverPeel' | 'detachAt' | 'touchHold' | 'gyroscope'>>;
 
 export type Settings = PeelOptions & {
   artwork: string;
@@ -48,6 +48,7 @@ export const DEFAULT_PEEL: PeelOptions = {
   hoverPeel: true,
   detachAt: 0.74,
   touchHold: 170,
+  gyroscope: false,
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -82,6 +83,6 @@ export function stickerProps({ artwork, width, rotate, cut, finish, border, fill
   };
 }
 
-export function peelOptions({ shadow, residue, hoverPeel, detachAt, touchHold }: PeelOptions): PeelOptions {
-  return { shadow, residue, hoverPeel, detachAt, touchHold };
+export function peelOptions({ shadow, residue, hoverPeel, detachAt, touchHold, gyroscope }: PeelOptions): PeelOptions {
+  return { shadow, residue, hoverPeel, detachAt, touchHold, gyroscope };
 }

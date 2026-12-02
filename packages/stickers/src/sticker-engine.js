@@ -647,6 +647,7 @@ const DEFAULTS = {
   overscan: 240,                   // px the canvas extends above and below the viewport
   persist: null,                   // localStorage key; stickers with an id remember where they were left
   residue: 1,                      // strength of the mark a sticker leaves where it was first stuck; 0 turns it off
+  gyroscope: false,                // highlights slide as a phone or tablet tilts; iOS asks for permission on the first tap
 };
 
 export class StickerEngine {
@@ -926,7 +927,7 @@ export class StickerEngine {
     const orientation = window.DeviceOrientationEvent;
     if (orientation && typeof orientation.requestPermission === 'function') {
       const ask = (e) => {
-        if (e.pointerType !== 'touch') return;
+        if (e.pointerType !== 'touch' || !this.opts.gyroscope) return;
         window.removeEventListener('pointerup', ask, true);
         orientation.requestPermission().catch(() => {});
       };
@@ -969,7 +970,7 @@ export class StickerEngine {
   // How far the device has tilted from the way it is usually held, in screen axes. The resting
   // angle follows the device over a few seconds, so only turning it moves the highlights.
   _tilt(e) {
-    if (e.beta == null || e.gamma == null) return;
+    if (!this.opts.gyroscope || e.beta == null || e.gamma == null) return;
     const a = ((screen.orientation && screen.orientation.angle) || 0) * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
     const x = e.gamma * c + e.beta * n, y = e.beta * c - e.gamma * n, T = this.tilt;
     if (!T.rest) { T.rest = { x, y, t: e.timeStamp }; return; }
@@ -1209,6 +1210,8 @@ export class StickerEngine {
     if (!this.active && !this.explodeTarget && P.type !== 'touch') this._setHover(P.seen ? this.hitTest(P.x, P.y, 1) : null);
 
     // highlights slide a little as the device tilts, as if the viewer moved their head
+    // read the option every frame so turning it off settles the highlights back
+    if (!this.opts.gyroscope) { this.tilt.x = this.tilt.y = 0; this.tilt.rest = null; }
     const ex = this.tilt.x, ey = this.tilt.y;
     const k = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
     this.env.x += (ex - this.env.x) * k; this.env.y += (ey - this.env.y) * k;

@@ -16,6 +16,7 @@ const settings = {
   hoverPeel: false,
   shadow: 0,
   residue: 0.25,
+  gyroscope: true,
 };
 
 test('preview and generated props share the artwork dimensions and effective cut', () => {
@@ -38,7 +39,7 @@ test('React and Svelte export valid component code with the tuned provider and s
   const svelte = stickerCode('svelte', props, settings);
   assert.doesNotThrow(() => compile(svelte, { filename: 'Example.svelte' }));
   for (const code of [react, svelte]) {
-    assert.match(code, /shadow=\{0\} residue=\{0\.25\} hoverPeel=\{false\}/);
+    assert.match(code, /shadow=\{0\} residue=\{0\.25\} hoverPeel=\{false\} gyroscope=\{true\}/);
     assert.match(code, /rotate=\{-12\}[\s\S]*finish="mirror"[\s\S]*border=\{0\}[\s\S]*fillHoles=\{true\}/);
   }
 });
@@ -47,10 +48,10 @@ test('HTML exports spell adapter options correctly and omit inactive boolean att
   const props = stickerProps(settings);
   const elements = stickerCode('elements', props, settings);
   assert.match(elements, /border="0" rotate="-12" fill-holes/);
-  assert.match(elements, /\.options = \{ shadow: 0, residue: 0\.25, hoverPeel: false \};\s+defineStickerElements\(\)/);
+  assert.match(elements, /\.options = \{ shadow: 0, residue: 0\.25, hoverPeel: false, gyroscope: true \};\s+defineStickerElements\(\)/);
   assert.doesNotMatch(stickerCode('elements', { ...props, fillHoles: false }, settings), /fill-holes/);
   const js = stickerCode('js', props, settings);
-  assert.match(js, /createStickerEngine\(\{ shadow: 0, residue: 0\.25, hoverPeel: false \}/);
+  assert.match(js, /createStickerEngine\(\{ shadow: 0, residue: 0\.25, hoverPeel: false, gyroscope: true \}/);
   assert.match(js, /rotation: -12,[\s\S]*border: 0,[\s\S]*fillHoles: true/);
 });
 

@@ -8,13 +8,13 @@ import { Export } from './Export';
 import { Preview } from './Preview';
 import { useWebcamMirror } from './webcam';
 
-function LivePeelOptions({ shadow, residue, hoverPeel, detachAt, touchHold }: PeelOptions) {
+function LivePeelOptions({ shadow, residue, hoverPeel, detachAt, touchHold, gyroscope }: PeelOptions) {
   const engine = useStickers();
   useEffect(() => {
     if (!engine) return;
-    Object.assign(engine.opts, { shadow, residue, hoverPeel, detachAt, touchHold });
+    Object.assign(engine.opts, { shadow, residue, hoverPeel, detachAt, touchHold, gyroscope });
     engine.invalidate();
-  }, [engine, shadow, residue, hoverPeel, detachAt, touchHold]);
+  }, [engine, shadow, residue, hoverPeel, detachAt, touchHold, gyroscope]);
   return null;
 }
 

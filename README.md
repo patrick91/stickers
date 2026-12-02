@@ -36,6 +36,23 @@ npx playwright install chromium
 node site/art/export.cjs
 ```
 
+Chromium writes PNGs about twice the size they need to be. Recompress them losslessly with [oxipng](https://github.com/shssoichiro/oxipng) before committing:
+
+```sh
+oxipng -o 4 --strip safe site/public/stickers/*.png
+```
+
+The site doesn't serve the PNGs. It serves an AVIF copy of each, with a lossless WebP copy for browsers that can't decode AVIF, such as Safari before macOS 13 and iOS 16. Make both whenever a PNG changes:
+
+```sh
+for png in site/public/stickers/*.png; do
+  magick "$png" -define webp:lossless=true -define webp:exact=true -define webp:method=6 -quality 100 "${png%.png}.webp"
+done
+uvx --with pillow python -c 'import sys; from PIL import Image; [Image.open(p).convert("RGBA").save(p[:-4] + ".avif", quality=60, subsampling="4:4:4", speed=2) for p in sys.argv[1:]]' site/public/stickers/*.png
+```
+
+The WebP decodes to the same pixels as the PNG and is about 40% smaller. The AVIF is lossy and about a third the size of the WebP, at a quality where neither the artwork nor the alpha edge that the die-cut outline follows looks any different. Pillow's AVIF encoder keeps that edge closer than ImageMagick's at the same size. The site build fails if a page refers to an image that isn't in `site/public`.
+
 ## Deploy the site
 
 Cloudflare Workers Builds connects the existing `patrick91-stickers` Worker to this private repo. Pushes to `main` run `npm run check && npm test && npm run build` on Node.js 22, then `npx wrangler deploy` if the build passes. Preview builds are disabled. Cloudflare manages the deployment credential; GitHub Actions is only used for CI and has no Cloudflare secrets.

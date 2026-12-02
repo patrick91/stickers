@@ -21,7 +21,7 @@ const settings = {
 
 test('preview and generated props share the artwork dimensions and effective cut', () => {
   const props = stickerProps(settings);
-  assert.equal(props.src, '/stickers/planet.png');
+  assert.equal(props.src, '/stickers/planet.webp');
   assert.equal(props.height, 160);
   assert.equal(props.fillHoles, true);
   assert.equal(stickerProps({ ...settings, cut: 'rounded' }).fillHoles, false);

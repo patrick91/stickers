@@ -5,10 +5,10 @@ export type Artwork = { id: string; name: string; src: string; aspect: number };
 
 const demos: Artwork[] = [
   { id: 'strawberry', name: 'Strawberry', src: '/stickers/strawberry.svg', aspect: 67 / 80 },
-  { id: 'planet', name: 'Ringed planet', src: '/stickers/planet.png', aspect: 840 / 600 },
-  { id: 'hello', name: 'Hello, my name is Patrick', src: '/stickers/hello.png', aspect: 840 / 558 },
-  { id: 'seal', name: 'Works on my machine', src: '/stickers/seal.png', aspect: 1 },
-  { id: 'floppy', name: 'Floppy disk', src: '/stickers/floppy.png', aspect: 600 / 630 },
+  { id: 'planet', name: 'Ringed planet', src: '/stickers/planet.webp', aspect: 840 / 600 },
+  { id: 'hello', name: 'Hello, my name is Patrick', src: '/stickers/hello.webp', aspect: 840 / 558 },
+  { id: 'seal', name: 'Works on my machine', src: '/stickers/seal.webp', aspect: 1 },
+  { id: 'floppy', name: 'Floppy disk', src: '/stickers/floppy.webp', aspect: 600 / 630 },
   { id: 'mirror-rim', name: 'Mirror rim', src: '/stickers/mirror-rim.svg', aspect: 1 },
 ];
 

@@ -1,5 +1,5 @@
-import { Sticker } from '@patrick91/stickers/react';
 import { CodeBlock } from './CodeBlock';
+import { PeelSticker } from './PeelSticker';
 import type { Format } from '../lib/sticker-code';
 
 const P = '/stickers/projects';
@@ -15,7 +15,7 @@ const EXAMPLES: { format: Format; name: string; logo: string; rotate: number; co
 export function Page() {
   return (
     <StickerProvider persist="my-stickers">
-      <Sticker
+      <PeelSticker
         id="planet"
         src="/stickers/planet.png"
         width={150}
@@ -36,7 +36,7 @@ export function Page() {
 </script>
 
 <StickerProvider persist="my-stickers">
-  <Sticker
+  <PeelSticker
     id="planet"
     src="/stickers/planet.png"
     width={150}
@@ -93,7 +93,7 @@ export function Usage() {
         {EXAMPLES.map(({ format, name, logo, rotate, code }) => (
           <li key={format}>
             <h3>
-              <Sticker id={`usage-${format}`} src={logo} width={64} height={64} rotate={rotate} fillHoles />
+              <PeelSticker id={`usage-${format}`} src={logo} width={64} height={64} rotate={rotate} fillHoles />
               {name}
             </h3>
             <CodeBlock format={format} code={code} label={`${name} example`} />

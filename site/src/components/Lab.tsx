@@ -1,74 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { StickerProvider, Sticker, useStickers } from '@patrick91/stickers/react';
 import { MATERIALS } from '../lib/catalog';
 import { Laptop } from './Laptop';
+import { PeelSticker } from './PeelSticker';
 import { Usage } from './Usage';
 
 const STICKERS = '/stickers';
-
-function shadowForTheme() {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shadow-strength')) || 0.55;
-}
-
 const INSTALL = 'npm install @patrick91/stickers';
 
-function InstallCommand() {
-  const command = useRef<HTMLElement>(null);
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(INSTALL);
-      setCopied(true);
-    } catch {
-      // No clipboard access: select the command so the browser's copy works.
-      if (command.current) window.getSelection()?.selectAllChildren(command.current);
-    }
-  }
-
-  return (
-    <div className="install">
-      <code><span className="prompt" aria-hidden="true">$</span><span ref={command}>{INSTALL}</span></code>
-      <button type="button" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy'}</button>
-    </div>
-  );
-}
-
-function Controls() {
-  const engine = useStickers();
-  const [exploded, setExploded] = useState(false);
-
-  // shadows need to be heavier on the dark lid
-  useEffect(() => {
-    if (!engine) return;
-    const apply = () => { engine.opts.shadow = shadowForTheme(); engine.invalidate(); };
-    apply();
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    scheme.addEventListener('change', apply);
-    const watch = new MutationObserver(apply);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => { scheme.removeEventListener('change', apply); watch.disconnect(); };
-  }, [engine]);
-
-  return (
-    <div className="controls">
-      <button type="button" id="reset" disabled={!engine} onClick={() => engine?.reset()}>Put them all back</button>
-      <button
-        type="button"
-        id="explode"
-        disabled={!engine}
-        aria-pressed={exploded}
-        onClick={() => { engine?.setExploded(!exploded); setExploded(!exploded); }}
-      >
-        Exploded view
-      </button>
-    </div>
-  );
-}
-
+// Rendered at build time only, by prerender.mjs. home.ts runs the stickers and the buttons.
 export function Lab() {
   return (
-    <StickerProvider persist="stickers-demo-1">
+    <peel-sticker-provider persist="stickers-demo-1" style={{ display: 'contents' }}>
       <main className="page">
         <header className="hero">
           <div className="hero-title">
@@ -77,9 +18,15 @@ export function Lab() {
           </div>
           <Laptop />
           <p className="lede">Peelable, draggable stickers for the web. Grab any sticker on the laptop below by an edge and pull, then stick it anywhere on the page.</p>
-          <InstallCommand />
+          <div className="install">
+            <code><span className="prompt" aria-hidden="true">$</span><span>{INSTALL}</span></code>
+            <button type="button" aria-live="polite">Copy</button>
+          </div>
           <div className="hero-actions">
-            <Controls />
+            <div className="controls">
+              <button type="button" id="reset" disabled>Put them all back</button>
+              <button type="button" id="explode" disabled aria-pressed="false">Exploded view</button>
+            </div>
             <div className="demo-links">
               <a className="example-link" href="/lab/">Open the sticker lab</a>
               <a className="example-link" href="#usage">Jump to the code examples</a>
@@ -95,9 +42,9 @@ export function Lab() {
             <p>Any image with a transparent background works. The white die-cut border, the bevel, the shadow and the hit area are all worked out from its alpha channel, which is why a logo like Strawberry's needs no preparation.</p>
           </div>
           <div className="pile" aria-label="Sample stickers">
-            <Sticker id="strawberry" src={`${STICKERS}/strawberry.svg`} width={170} height={203} rotate={7} border={0} alt="Strawberry GraphQL logo" className="pile-a" />
-            <Sticker id="hello" src={`${STICKERS}/hello.png`} width={200} height={133} rotate={-6} finish="matte" border={5} alt="Hello, my name is Patrick" className="pile-b" />
-            <Sticker id="bolt" src={`${STICKERS}/bolt.png`} width={84} height={140} rotate={11} alt="Lightning bolt" className="pile-c" />
+            <PeelSticker id="strawberry" src={`${STICKERS}/strawberry.svg`} width={170} height={203} rotate={7} border={0} alt="Strawberry GraphQL logo" className="pile-a" />
+            <PeelSticker id="hello" src={`${STICKERS}/hello.webp`} width={200} height={133} rotate={-6} finish="matte" border={5} alt="Hello, my name is Patrick" className="pile-b" />
+            <PeelSticker id="bolt" src={`${STICKERS}/bolt.webp`} width={84} height={140} rotate={11} alt="Lightning bolt" className="pile-c" />
           </div>
         </section>
 
@@ -107,7 +54,7 @@ export function Lab() {
           <ul className="materials" role="list">
             {MATERIALS.map((m) => (
               <li key={m.finish}>
-                <Sticker id={`mat-${m.finish}`} src={`${STICKERS}/ghost.svg`} width={100} height={100} border={0} finish={m.finish} alt={`Ghost on ${m.name.toLowerCase()}`} />
+                <PeelSticker id={`mat-${m.finish}`} src={`${STICKERS}/ghost.svg`} width={100} height={100} border={0} finish={m.finish} alt={`Ghost on ${m.name.toLowerCase()}`} />
                 <span><b>{m.name}</b>{m.note}</span>
               </li>
             ))}
@@ -118,8 +65,8 @@ export function Lab() {
 
         <footer className="foot">
           <div className="foot-stickers">
-            <Sticker id="seal" src={`${STICKERS}/seal.png`} width={132} height={132} rotate={-10} border={5} alt="Works on my machine, certified" />
-            <Sticker id="floppy" src={`${STICKERS}/floppy.png`} width={104} height={109} rotate={6} alt="Floppy disk labelled ctrl + S" />
+            <PeelSticker id="seal" src={`${STICKERS}/seal.webp`} width={132} height={132} rotate={-10} border={5} alt="Works on my machine, certified" />
+            <PeelSticker id="floppy" src={`${STICKERS}/floppy.webp`} width={104} height={109} rotate={6} alt="Floppy disk labelled ctrl + S" />
           </div>
           <div className="foot-credit">
             <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
@@ -127,6 +74,6 @@ export function Lab() {
           </div>
         </footer>
       </main>
-    </StickerProvider>
+    </peel-sticker-provider>
   );
 }

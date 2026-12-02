@@ -1,5 +1,6 @@
 /* Layout: an anodised-aluminium lid that scrolls. One narrow column of short sections,
    each with stickers set into it the way they would be on a real page. */
+@import '../fonts/fonts.css';
 :root {
   --lid: #d9dce1;
   --lid-hi: #eef0f3;

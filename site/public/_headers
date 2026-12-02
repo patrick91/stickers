@@ -1,0 +1,12 @@
+# Cloudflare Workers Static Assets reads this file. Vite puts a content hash in every file name
+# under /assets, so a file there never changes: browsers can keep it without asking again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The artwork keeps its name when it changes, so it can't be kept forever. For an hour a browser uses
+# its copy without asking; for a week after that it still shows its copy at once, and fetches any new
+# one in the background for the next visit.
+/stickers/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/laptops/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800

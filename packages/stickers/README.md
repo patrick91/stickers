@@ -145,11 +145,15 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `swingStrength` | `1` | How far a given pointer speed turns a held sticker, up to `swing`. |
 | `swingSpring` | `12` | How quickly a held sticker turns back once the pointer slows, per second. |
 | `swingDamping` | `0.6` | How much it overshoots on the way back. `1` doesn't; lower values wobble. |
+| `swingSmoothing` | `18` | How quickly the swing follows the pointer's speed, per second. Lower values make it lazier. |
+| `catchUp` | `14` | How quickly a sticker reaches the pointer after it comes off the page, per second. |
+| `liftSpring` | `17` | How quickly a grabbed sticker rises to `liftHeight`, per second. |
+| `dropSpring` | `25` | How quickly a dropped sticker settles back onto the page, per second. |
 | `light` | `[-0.38, -0.56, 0.74]` | Direction to the light: x to the right, y down, z towards the viewer. |
 | `shadowSlope` | `[0.3, 0.52]` | Shadow offset in pixels per pixel of height. |
 | `maxDpr` | `2` | Highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens. |
 | `overscan` | `240` | Pixels the canvas extends above and below the viewport, so scrolling doesn't show undrawn stickers. |
-| `zIndex` | `30` | Stacking order of the canvas. While a sticker is being dragged, the canvas goes above everything on the page. |
+| `zIndex` | `30` | Stacking order of the canvas. |
 
 To change an option on a live engine, assign it on `engine.opts` and call `engine.invalidate()`, e.g. `engine.opts.shadow = 0.8; engine.invalidate()`. `persist`, `zIndex`, and `maxDpr` are read when the engine starts or measures the page, so create a new engine to change those. The React and Svelte providers and the `peel-sticker-provider` element read their options once, when they mount.
 

@@ -712,6 +712,10 @@ const DEFAULTS = {
   swingStrength: 1,                // how far a given pointer speed turns it
   swingSpring: 12,                 // how quickly it turns back, per second
   swingDamping: 0.6,               // how much it overshoots on the way back: 1 doesn't, lower wobbles
+  swingSmoothing: 18,              // how quickly the swing follows the pointer's speed, per second; lower is lazier
+  catchUp: 14,                     // how quickly a sticker reaches the pointer after it comes off, per second
+  liftSpring: 17,                  // how quickly a grabbed sticker rises to liftHeight, per second
+  dropSpring: 25,                  // how quickly a dropped sticker settles back down, per second
   hoverPeel: true,                 // an edge lifts towards a hovering mouse
   touchHold: 170,                  // ms a finger must rest on a sticker before it grabs (0 = at once, but then it blocks scrolling)
   zIndex: 30,
@@ -1120,9 +1124,6 @@ export class StickerEngine {
     [s.gx, s.gy] = s.toLocal(P.x, P.y);
     if (P.type === 'touch' && !this.reduced) s.liftV += 90;       // a small jump tells the finger it has it
     this.toFront(s);
-    // Above everything on the page while it's held, then back to opts.zIndex once it's dropped, so
-    // the page's own buttons above the canvas stay where a dropped sticker can't hide them.
-    this.canvas.style.zIndex = '2147483647';
     this._selectable(false);
     this._setHover(s); this._cursor();
     this.invalidate();
@@ -1152,7 +1153,6 @@ export class StickerEngine {
     const s = this.active;
     if (!s) return;
     this.active = null;
-    this.canvas.style.zIndex = String(this.opts.zIndex);
     try { this.catcher.releasePointerCapture(this.pointerId); } catch (_) {}
     this.pointerId = null;
     const moved = s.state === 'held';
@@ -1270,7 +1270,7 @@ export class StickerEngine {
       if (t >= 1) { s.state = 'idle'; s.fly = null; }
     }
     {
-      const w = liftTarget > 0 ? 17 : 25, z = liftTarget > 0 ? 0.8 : 0.5;
+      const w = liftTarget > 0 ? this.opts.liftSpring : this.opts.dropSpring, z = liftTarget > 0 ? 0.8 : 0.5;
       for (let i = 0; i < 2; i++) {
         const h = dt / 2;
         s.liftV += (w * w * (liftTarget - s.lift) - 2 * z * w * s.liftV) * h;
@@ -1281,10 +1281,10 @@ export class StickerEngine {
     if (s.state === 'held') {
       // the grabbed point stays under the pointer, once it has caught up with it after coming off;
       // the rest swings a little behind it, by up to opts.swing degrees, and settles back when it stops
-      const kl = Math.exp(-dt * 14);
+      const kl = Math.exp(-dt * this.opts.catchUp);
       s.lagX *= kl; s.lagY *= kl;
       const px = clamp(P.cx, 6, this._vw - 6) + window.scrollX + s.lagX, py = clamp(P.cy, 6, window.innerHeight - 6) + window.scrollY + s.lagY;
-      const kv = 1 - Math.exp(-dt * 18);   // the pointer's velocity, smoothed so the swing doesn't jitter
+      const kv = 1 - Math.exp(-dt * this.opts.swingSmoothing);   // the pointer's velocity, smoothed so the swing doesn't jitter
       s.pvvx += ((px - s.pvx) / dt - s.pvvx) * kv; s.pvvy += ((py - s.pvy) / dt - s.pvvy) * kv;
       s.pvx = px; s.pvy = py;
       const k = s.size, { swingStrength, swingSpring: w, swingDamping: z } = this.opts, most = this.opts.swing * Math.PI / 180;

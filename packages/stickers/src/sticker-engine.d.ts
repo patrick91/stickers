@@ -72,6 +72,14 @@ export interface EngineOptions {
   swingSpring?: number;
   /** How much it overshoots turning back: 1 doesn't, lower wobbles. Default 0.6. */
   swingDamping?: number;
+  /** How quickly the swing follows the pointer's speed, per second; lower is lazier. Default 18. */
+  swingSmoothing?: number;
+  /** How quickly a sticker reaches the pointer after it comes off, per second. Default 14. */
+  catchUp?: number;
+  /** How quickly a grabbed sticker rises to liftHeight, per second. Default 17. */
+  liftSpring?: number;
+  /** How quickly a dropped sticker settles back down, per second. Default 25. */
+  dropSpring?: number;
   /** An edge lifts towards a hovering mouse. Default true. */
   hoverPeel?: boolean;
   /** ms a finger must rest on a sticker before it grabs, so swipes still scroll. Default 170. */

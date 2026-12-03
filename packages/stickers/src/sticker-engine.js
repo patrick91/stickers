@@ -537,7 +537,7 @@ export class Sticker {
     this.gx = 0; this.gy = 0;        // grabbed point (local)
     this.p0x = 0; this.p0y = 0;
     this.floor = 0; this.floorNx = 0; this.floorNy = 0;
-    this.pvx = 0; this.pvy = 0; this.pvvx = 0; this.pvvy = 0;
+    this.pvx = 0; this.pvy = 0; this.pvvx = 0; this.pvvy = 0; this.lagX = 0; this.lagY = 0;
     this.rotV = 0; this.rot0 = this.rot;
     this.hint = null;
     this.ground = 1;                 // brightness of the page under its home, for the residue mark
@@ -708,6 +708,10 @@ const DEFAULTS = {
   maxDpr: 2,
   detachAt: 0.74,                  // fraction of the sticker that must be peeled before it lets go
   liftHeight: 15,
+  swing: 6,                        // most a held sticker turns as the pointer moves, in degrees; 0 keeps it straight
+  swingStrength: 1,                // how far a given pointer speed turns it
+  swingSpring: 12,                 // how quickly it turns back, per second
+  swingDamping: 0.6,               // how much it overshoots on the way back: 1 doesn't, lower wobbles
   hoverPeel: true,                 // an edge lifts towards a hovering mouse
   touchHold: 170,                  // ms a finger must rest on a sticker before it grabs (0 = at once, but then it blocks scrolling)
   zIndex: 30,
@@ -1116,6 +1120,9 @@ export class StickerEngine {
     [s.gx, s.gy] = s.toLocal(P.x, P.y);
     if (P.type === 'touch' && !this.reduced) s.liftV += 90;       // a small jump tells the finger it has it
     this.toFront(s);
+    // Above everything on the page while it's held, then back to opts.zIndex once it's dropped, so
+    // the page's own buttons above the canvas stay where a dropped sticker can't hide them.
+    this.canvas.style.zIndex = '2147483647';
     this._selectable(false);
     this._setHover(s); this._cursor();
     this.invalidate();
@@ -1145,6 +1152,7 @@ export class StickerEngine {
     const s = this.active;
     if (!s) return;
     this.active = null;
+    this.canvas.style.zIndex = String(this.opts.zIndex);
     try { this.catcher.releasePointerCapture(this.pointerId); } catch (_) {}
     this.pointerId = null;
     const moved = s.state === 'held';
@@ -1174,6 +1182,10 @@ export class StickerEngine {
     s.state = 'held'; s.rot0 = s.rot; s.rotV = 0;
     s.pvx = s.x + (c * s.gx - n * s.gy) * k; s.pvy = s.y + (n * s.gx + c * s.gy) * k;
     s.pvvx = 0; s.pvvy = 0;
+    // The flap was folded short of the pointer: the grabbed point starts where it was, and closes
+    // the gap as the sticker flattens out, rather than jumping to the pointer.
+    const P = this.pointer;
+    s.lagX = s.pvx - (clamp(P.cx, 6, this._vw - 6) + window.scrollX); s.lagY = s.pvy - (clamp(P.cy, 6, window.innerHeight - 6) + window.scrollY);
   }
 
   // ------------------------------------------------------------ simulation
@@ -1267,20 +1279,22 @@ export class StickerEngine {
     }
 
     if (s.state === 'held') {
-      // the grabbed point stays under the pointer; the rest swings a little behind it, by up to
-      // about 6 degrees, as the pointer moves, and settles back when it stops
-      const px = clamp(P.cx, 6, this._vw - 6) + window.scrollX, py = clamp(P.cy, 6, window.innerHeight - 6) + window.scrollY;
+      // the grabbed point stays under the pointer, once it has caught up with it after coming off;
+      // the rest swings a little behind it, by up to opts.swing degrees, and settles back when it stops
+      const kl = Math.exp(-dt * 14);
+      s.lagX *= kl; s.lagY *= kl;
+      const px = clamp(P.cx, 6, this._vw - 6) + window.scrollX + s.lagX, py = clamp(P.cy, 6, window.innerHeight - 6) + window.scrollY + s.lagY;
       const kv = 1 - Math.exp(-dt * 18);   // the pointer's velocity, smoothed so the swing doesn't jitter
       s.pvvx += ((px - s.pvx) / dt - s.pvvx) * kv; s.pvvy += ((py - s.pvy) / dt - s.pvvy) * kv;
       s.pvx = px; s.pvy = py;
-      const k = s.size;
+      const k = s.size, { swingStrength, swingSpring: w, swingDamping: z } = this.opts, most = this.opts.swing * Math.PI / 180;
       for (let i = 0; i < 2; i++) {
         const h = dt / 2;
         const c = Math.cos(s.rot), n = Math.sin(s.rot);
         const rx = -(c * s.gx - n * s.gy), ry = -(n * s.gx + c * s.gy);
         const torque = (ry * s.pvvx - rx * s.pvvy) / k;
-        s.rotV += (torque * 1.2e-4 - 2 * 0.6 * 12 * s.rotV - 144 * (s.rot - s.rot0)) * h;
-        s.rot = clamp(s.rot + s.rotV * h, s.rot0 - 0.1, s.rot0 + 0.1);
+        s.rotV += (torque * 1.2e-4 * swingStrength - 2 * z * w * s.rotV - w * w * (s.rot - s.rot0)) * h;
+        s.rot = clamp(s.rot + s.rotV * h, s.rot0 - most, s.rot0 + most);
       }
       const c = Math.cos(s.rot), n = Math.sin(s.rot), kr = s.renderSize;
       s.x = s.pvx - (c * s.gx - n * s.gy) * kr; s.y = s.pvy - (n * s.gx + c * s.gy) * kr;

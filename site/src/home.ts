@@ -55,7 +55,7 @@ async function start() {
 // through the positions persist would restore (the home page doesn't persist, so every visit starts
 // from the layout), then has it follow a hidden stand-in element, its anchor, whose box it moves and
 // sizes, until the sticker is back on the lid.
-type Internals = { saved: Record<string, [number, number, number]> };
+type Internals = { saved: Record<string, [number, number, number]>; active: unknown };
 type Flyer = {
   id: string | null;
   readonly x: number; readonly y: number;
@@ -221,7 +221,9 @@ function intro(engine: NonNullable<HTMLElementTagNameMap['peel-sticker-provider'
     const all = engine.stickers as unknown as Flyer[];
     const inside = [...stickers.values()].filter((s) => !taken.includes(s)).sort((a, b) => byId.get(b.id!)!.i - byId.get(a.id!)!.i);
     const rest = all.filter((s) => !stickers.has(s.id ?? '') || stickers.get(s.id!) !== s);
-    all.splice(0, all.length, ...rest, ...inside, ...taken);
+    // A sticker someone is dragging stays on top of them all.
+    const held = (engine as unknown as Internals).active as Flyer | null;
+    all.splice(0, all.length, ...[...rest, ...inside, ...taken].filter((s) => s !== held), ...(held ? [held] : []));
   };
   let begin = 0, clock = 0;
   let go = 0; // when they're all in the envelope

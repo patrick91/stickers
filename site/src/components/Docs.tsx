@@ -325,7 +325,7 @@ export function Docs() {
                 </Demo>
               </Option>
               <Section id="z-index" title={<><code>zIndex</code>, <code>overscan</code></>}>
-                <p><code>zIndex</code> (default 30) is the canvas's stacking order. <code>overscan</code> (default 240) is how many pixels the canvas reaches above and below the window, so a fast scroll doesn't show undrawn stickers. Both are read when the engine starts.</p>
+                <p><code>zIndex</code> (default 30) is the canvas's stacking order. While a sticker is being dragged, the canvas goes above everything on the page, then back to <code>zIndex</code> when it's dropped. <code>overscan</code> (default 240) is how many pixels the canvas reaches above and below the window, so a fast scroll doesn't show undrawn stickers. Both are read when the engine starts.</p>
                 <Code code={engineSnippet(format, [['zIndex', 30], ['overscan', 240]])} />
               </Section>
 

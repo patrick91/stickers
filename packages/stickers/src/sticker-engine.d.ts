@@ -64,6 +64,14 @@ export interface EngineOptions {
   /** Fraction of a sticker that must be peeled before it comes off. Default 0.74. */
   detachAt?: number;
   liftHeight?: number;
+  /** Most a held sticker turns as the pointer moves, in degrees; 0 keeps it straight. Default 6. */
+  swing?: number;
+  /** How far a given pointer speed turns a held sticker. Default 1. */
+  swingStrength?: number;
+  /** How quickly a held sticker turns back, per second. Default 12. */
+  swingSpring?: number;
+  /** How much it overshoots turning back: 1 doesn't, lower wobbles. Default 0.6. */
+  swingDamping?: number;
   /** An edge lifts towards a hovering mouse. Default true. */
   hoverPeel?: boolean;
   /** ms a finger must rest on a sticker before it grabs, so swipes still scroll. Default 170. */

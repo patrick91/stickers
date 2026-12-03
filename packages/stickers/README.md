@@ -141,11 +141,15 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `gyroscope` | `false` | Slide the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap. |
 | `detachAt` | `0.74` | How much of a sticker must be peeled, as a fraction of its length in the pull direction, before it comes off and follows the pointer. |
 | `liftHeight` | `15` | How high a held sticker floats, in pixels. It moves the shadow further out. |
+| `swing` | `6` | Most a held sticker turns, in degrees, as the pointer moves it. `0` keeps it straight. |
+| `swingStrength` | `1` | How far a given pointer speed turns a held sticker, up to `swing`. |
+| `swingSpring` | `12` | How quickly a held sticker turns back once the pointer slows, per second. |
+| `swingDamping` | `0.6` | How much it overshoots on the way back. `1` doesn't; lower values wobble. |
 | `light` | `[-0.38, -0.56, 0.74]` | Direction to the light: x to the right, y down, z towards the viewer. |
 | `shadowSlope` | `[0.3, 0.52]` | Shadow offset in pixels per pixel of height. |
 | `maxDpr` | `2` | Highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens. |
 | `overscan` | `240` | Pixels the canvas extends above and below the viewport, so scrolling doesn't show undrawn stickers. |
-| `zIndex` | `30` | Stacking order of the canvas. |
+| `zIndex` | `30` | Stacking order of the canvas. While a sticker is being dragged, the canvas goes above everything on the page. |
 
 To change an option on a live engine, assign it on `engine.opts` and call `engine.invalidate()`, e.g. `engine.opts.shadow = 0.8; engine.invalidate()`. `persist`, `zIndex`, and `maxDpr` are read when the engine starts or measures the page, so create a new engine to change those. The React and Svelte providers and the `peel-sticker-provider` element read their options once, when they mount.
 

@@ -64,6 +64,7 @@ type Flyer = {
   anchor: HTMLElement | null;
   ox: number; oy: number; rot: number;
   lift: number; liftV: number;
+  age: number; // how far it has faded in, 0 to 1
   marked: boolean;
   contains?: () => boolean;
 };
@@ -224,6 +225,13 @@ function intro(engine: NonNullable<HTMLElementTagNameMap['peel-sticker-provider'
   };
   let begin = 0, clock = 0;
   let go = 0; // when they're all in the envelope
+  const admit = (s: Flyer, p: Plan) => {
+    delete saved[p.id];
+    attach(s, p);
+    s.age = 1;
+    ready.push({ s, p });
+    ready.sort((a, b) => a.p.i - b.p.i);
+  };
 
   const step = (now: number) => {
     begin ||= now; clock = now;
@@ -231,14 +239,14 @@ function intro(engine: NonNullable<HTMLElementTagNameMap['peel-sticker-provider'
       const p = s.id ? byId.get(s.id) : undefined;
       if (!p || stickers.has(p.id)) continue;
       stickers.set(p.id, s);
-      delete saved[p.id];
-      attach(s, p);
-      ready.push({ s, p });
-      ready.sort((a, b) => a.p.i - b.p.i);
+      if (go) admit(s, p);
     }
-    // Once every sticker is in, or after 4 s with the ones that are.
+    // Once every sticker has loaded, or after 4 s with the ones that have, the envelope shows with
+    // them all in it at once, none fading in. Until then they wait off the page.
     if (!go && (stickers.size === plans.length || now - begin > 4000)) {
       go = now;
+      for (const [id, s] of stickers) admit(s, byId.get(id)!);
+      env.show();
       delete document.documentElement.dataset.intro;
     }
     for (const [s, f] of flights) {
@@ -355,13 +363,13 @@ function placer(
 // A white envelope, open, its front's top-left corner at (left, top) in document px, w by h, turned
 // by tilt degrees about its middle: its flap stands open above it and the front's top edge dips to
 // a V in the middle. Its back is under the sticker canvas (z-index 30) and its front over it, so a
-// sticker in it shows only above the front. It's there from the start, and fades once it's empty.
+// sticker in it shows only above the front. It's hidden until show(), and fades once it's empty.
 function envelope(left: number, top: number, w: number, h: number, flap: number, tilt: number) {
   const part = (z: number, y: number, height: number, svg: string, filter = 'none') => {
     const el = document.createElement('div');
     el.setAttribute('aria-hidden', 'true');
     // Both parts turn about the middle of the front.
-    el.style.cssText = `position: absolute; z-index: ${z}; left: ${left}px; top: ${y}px; width: ${w}px; height: ${height}px; pointer-events: none; filter: ${filter}; transform-origin: ${w / 2}px ${top + h / 2 - y}px; transform: rotate(${tilt}deg);`;
+    el.style.cssText = `position: absolute; z-index: ${z}; left: ${left}px; top: ${y}px; width: ${w}px; height: ${height}px; pointer-events: none; filter: ${filter}; transform-origin: ${w / 2}px ${top + h / 2 - y}px; transform: rotate(${tilt}deg); visibility: hidden;`;
     el.innerHTML = `<svg width="${w}" height="${height}" viewBox="0 0 ${w} ${height}" style="display: block">${svg}</svg>`;
     document.body.append(el);
     return el;
@@ -423,6 +431,7 @@ function envelope(left: number, top: number, w: number, h: number, flap: number,
       const du = u - w / 2, dv = v - h / 2;
       return { x: cx + du * c - dv * n, y: cy + du * n + dv * c };
     },
+    show() { parts.forEach((el) => { el.style.visibility = ''; }); },
     remove(now = false) {
       if (now) return parts.forEach((el) => el.remove());
       const fade = parts.map((el) => el.animate(

@@ -10,6 +10,11 @@
     : /Linux|X11|CrOS|Android/i.test(os) ? 'framework'
     : 'mac';
 
+  // The home page's intro has a hand put the lid's stickers on (see home.ts). Hide their artwork before
+  // the first paint so it doesn't show at home first; lab.css shows it anyway after a few seconds.
+  if (location.pathname === '/' && 'WebGL2RenderingContext' in window
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.dataset.intro = '';
+
   // A theme picked with the switch; otherwise the system's.
   const theme = localStorage.getItem('theme');
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;

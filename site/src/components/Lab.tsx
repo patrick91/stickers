@@ -9,7 +9,7 @@ const INSTALL = 'npm install @patrick91/stickers';
 // Rendered at build time only, by prerender.mjs. home.ts runs the stickers and the buttons.
 export function Lab() {
   return (
-    <peel-sticker-provider persist="stickers-demo-1" style={{ display: 'contents' }}>
+    <peel-sticker-provider style={{ display: 'contents' }}>
       <nav className="site-nav" aria-label="Site">
         <a href="/docs/">Docs</a>
         <a href="/lab/">Sticker lab</a>
@@ -24,12 +24,6 @@ export function Lab() {
           <div className="install">
             <code><span className="prompt" aria-hidden="true">$</span><span>{INSTALL}</span></code>
             <button type="button" aria-live="polite">Copy</button>
-          </div>
-          <div className="hero-actions">
-            <div className="controls">
-              <button type="button" id="reset" disabled>Put them all back</button>
-              <button type="button" id="explode" disabled aria-pressed="false">Exploded view</button>
-            </div>
           </div>
           <noscript>The demo needs JavaScript and WebGL2. The artwork and examples are still available below.</noscript>
         </header>

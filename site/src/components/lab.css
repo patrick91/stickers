@@ -222,7 +222,6 @@ section { display: grid; gap: 1.5rem; }
   cursor: pointer;
 }
 .install button:hover { border-color: #a0a7b2; }
-.hero-actions { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 28px; }
 
 .split { grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; }
 .copy { display: grid; gap: 1rem; min-width: 0; }
@@ -279,22 +278,7 @@ section { display: grid; gap: 1.5rem; }
 .foot-stickers { display: flex; align-items: center; gap: 1.6rem; }
 .foot-credit { display: grid; gap: 0.5rem; }
 .spec a { color: var(--ink); text-underline-offset: 0.2em; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.controls button {
-  appearance: none;
-  border: 1px solid var(--line);
-  background: var(--chip);
-  color: var(--ink);
-  font: 500 0.85rem/1 var(--font-body);
-  padding: 0.7em 1.05em;
-  min-height: 48px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.controls button:hover { border-color: var(--ink-soft); }
-:is(.controls button, .install button, .foot-credit a, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.controls button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
-.controls button:disabled { opacity: 0.5; cursor: default; }
+:is(.install button, .foot-credit a, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The docs page: a sidebar of every option beside one column of live demos. */
 .docs {
@@ -431,6 +415,12 @@ section { display: grid; gap: 1.5rem; }
 .theme-switch svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .theme-switch .icon-moon path { fill: currentColor; stroke: none; }
 .theme-switch[aria-pressed="true"] .icon-moon, .theme-switch[aria-pressed="false"] .icon-sun { display: none; }
+
+/* The intro: home.ts puts the lid's stickers on. data-intro (set in public/page.js) hides their
+   artwork until the canvas has them; if the script never gets that far, it shows after a few
+   seconds. */
+:root[data-intro] .lid peel-sticker { animation: intro-hold 0s 4s both; }
+@keyframes intro-hold { from { visibility: hidden; } to { visibility: visible; } }
 
 @media (max-width: 900px) {
   .materials { grid-template-columns: repeat(4, minmax(0, 1fr)); }

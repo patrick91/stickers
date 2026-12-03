@@ -280,6 +280,18 @@ section { display: grid; gap: 1.5rem; }
 .spec a { color: var(--ink); text-underline-offset: 0.2em; }
 :is(.install button, .foot-credit a, .code):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+/* The credits page: every sticker, with where its artwork came from. */
+.credits { max-width: 76rem; gap: 3.5rem; }
+.credits .docs-header { grid-area: auto; }
+.credits-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 2.5rem 1rem; }
+.credits-list li { display: grid; gap: 1rem; justify-items: center; align-content: start; text-align: center; min-width: 0; }
+.credits-art { display: grid; place-items: center; width: 110px; min-height: 110px; }
+.credits-list span { display: grid; gap: 0.3rem; max-width: 22ch; font: 500 0.68rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.credits-list b { color: var(--ink); font-weight: 500; }
+.credits-list small { font: 400 0.82rem/1.4 var(--font-body); letter-spacing: 0; text-transform: none; }
+.credits-list a { color: inherit; text-underline-offset: 0.2em; }
+.credits-list a:hover { color: var(--ink); }
+
 /* The docs page: a sidebar of every option beside one column of live demos. */
 .docs {
   max-width: 76rem;

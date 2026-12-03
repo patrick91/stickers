@@ -64,6 +64,7 @@ export function Lab() {
           <div className="foot-credit">
             <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>
             <p className="spec"><a href="/docs/">Read the docs</a></p>
+            <p className="spec"><a href="/credits/">Sticker credits</a></p>
           </div>
         </footer>
       </main>

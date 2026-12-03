@@ -11,6 +11,7 @@ const PAGES = {
   'dist/index.html': ['/src/components/Lab.tsx', 'Lab'],
   'dist/lab/index.html': ['/src/components/playground/StickerLab.tsx', 'StickerLab'],
   'dist/docs/index.html': ['/src/components/Docs.tsx', 'Docs'],
+  'dist/credits/index.html': ['/src/components/Credits.tsx', 'Credits'],
 };
 
 const root = fileURLToPath(new URL('.', import.meta.url));

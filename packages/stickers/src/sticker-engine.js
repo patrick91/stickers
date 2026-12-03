@@ -524,6 +524,9 @@ export class Sticker {
     this.x = this.hx + this.ox; this.y = this.hy + this.oy;
     this.scale = 1;
     this.hidden = false;
+    // It leaves a mark at home only once it has been stuck there: not when it starts somewhere else,
+    // such as where persist remembered it, until reset() sends it home.
+    this.marked = !(this.ox || this.oy || off[2]);
     this.age = engine.reduced ? 1 : 0;
     this.seed = Math.random() * 50;
 
@@ -535,7 +538,7 @@ export class Sticker {
     this.p0x = 0; this.p0y = 0;
     this.floor = 0; this.floorNx = 0; this.floorNy = 0;
     this.pvx = 0; this.pvy = 0; this.pvvx = 0; this.pvvy = 0;
-    this.rotV = 0; this.rot0 = this.rot; this.heldT = 0;
+    this.rotV = 0; this.rot0 = this.rot;
     this.hint = null;
     this.ground = 1;                 // brightness of the page under its home, for the residue mark
     this.fly = null;
@@ -879,6 +882,7 @@ export class StickerEngine {
     const list = sticker ? [sticker] : this.stickers;
     list.forEach((s, i) => {
       if (this.active === s) this._release();
+      s.marked = true;
       if (this.reduced) { s.ox = 0; s.oy = 0; s.rot = s.baseRot; s.state = 'idle'; return; }
       s.state = 'fly';
       s.fly = { ox: s.ox, oy: s.oy, r: s.rot, t: -i * 0.035, d: 0.5 };
@@ -1167,7 +1171,7 @@ export class StickerEngine {
 
   _detach(s) {
     const c = Math.cos(s.rot), n = Math.sin(s.rot), k = s.renderSize;
-    s.state = 'held'; s.heldT = 0; s.rot0 = s.rot; s.rotV = 0;
+    s.state = 'held'; s.rot0 = s.rot; s.rotV = 0;
     s.pvx = s.x + (c * s.gx - n * s.gy) * k; s.pvy = s.y + (n * s.gx + c * s.gy) * k;
     s.pvvx = 0; s.pvvy = 0;
   }
@@ -1263,20 +1267,20 @@ export class StickerEngine {
     }
 
     if (s.state === 'held') {
-      // the grabbed point is pulled to the pointer; the rest swings behind it
-      s.heldT += dt;
-      const w = 20 + 30 * clamp(s.heldT / 0.35, 0, 1), z = 0.82;
+      // the grabbed point stays under the pointer; the rest swings a little behind it, by up to
+      // about 6 degrees, as the pointer moves, and settles back when it stops
       const px = clamp(P.cx, 6, this._vw - 6) + window.scrollX, py = clamp(P.cy, 6, window.innerHeight - 6) + window.scrollY;
+      const kv = 1 - Math.exp(-dt * 18);   // the pointer's velocity, smoothed so the swing doesn't jitter
+      s.pvvx += ((px - s.pvx) / dt - s.pvvx) * kv; s.pvvy += ((py - s.pvy) / dt - s.pvvy) * kv;
+      s.pvx = px; s.pvy = py;
       const k = s.size;
       for (let i = 0; i < 2; i++) {
         const h = dt / 2;
-        s.pvvx += (w * w * (px - s.pvx) - 2 * z * w * s.pvvx) * h; s.pvvy += (w * w * (py - s.pvy) - 2 * z * w * s.pvvy) * h;
-        s.pvx += s.pvvx * h; s.pvy += s.pvvy * h;
         const c = Math.cos(s.rot), n = Math.sin(s.rot);
         const rx = -(c * s.gx - n * s.gy), ry = -(n * s.gx + c * s.gy);
         const torque = (ry * s.pvvx - rx * s.pvvy) / k;
-        s.rotV += (torque * 4.2e-4 - 2 * 0.5 * 12 * s.rotV - 144 * (s.rot - s.rot0)) * h;
-        s.rot = clamp(s.rot + s.rotV * h, s.rot0 - 0.4, s.rot0 + 0.4);
+        s.rotV += (torque * 1.2e-4 - 2 * 0.6 * 12 * s.rotV - 144 * (s.rot - s.rot0)) * h;
+        s.rot = clamp(s.rot + s.rotV * h, s.rot0 - 0.1, s.rot0 + 0.1);
       }
       const c = Math.cos(s.rot), n = Math.sin(s.rot), kr = s.renderSize;
       s.x = s.pvx - (c * s.gx - n * s.gy) * kr; s.y = s.pvy - (n * s.gx + c * s.gy) * kr;
@@ -1341,7 +1345,7 @@ export class StickerEngine {
     gl.uniform1f(this.u.uShadow, this.opts.shadow);
     // marks first, so every sticker sits on top of them
     if (this.opts.residue > 0) for (const s of this.stickers) {
-      if (s.hidden) continue;
+      if (s.hidden || !s.marked) continue;
       const home = s.state === 'idle' && s.tau < 0.02 && s.lift < 0.5 && Math.abs(s.ox) + Math.abs(s.oy) < 0.5 && Math.abs(s.rot - s.baseRot) < 0.002 && e < 0.002;
       if ((home && s.age >= 1) || s.tack < 0.02) continue;   // hidden under its own sticker, or a low-tack one that leaves nothing
       const reach = (s.shape.reach + 4) * s.scale;

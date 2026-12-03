@@ -134,7 +134,7 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | Engine/provider option | Default | What it does |
 |---|---|---|
 | `persist` | Off | Local storage key for sticker positions. Use a different key for independent layouts. |
-| `residue` | `1` | Strength of the ghost a sticker leaves where it was first stuck. `0` turns it off. |
+| `residue` | `1` | Strength of the ghost a sticker leaves where it was first stuck. A sticker that starts away from home, such as one `persist` puts back where it was left, leaves none until `reset()` returns it. `0` turns it off. |
 | `shadow` | `0.55` | Shadow opacity, 0 to 1. Raise it on dark pages. |
 | `touchHold` | `170` | Milliseconds a finger must rest on a sticker before it grabs, so swipes still scroll the page. `0` grabs at once but stops the page scrolling from a sticker. |
 | `hoverPeel` | `true` | Slightly lift a sticker edge under the mouse. |

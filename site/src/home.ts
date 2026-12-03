@@ -33,6 +33,8 @@ async function start() {
     delete document.documentElement.dataset.intro;
     return;
   }
+  // With ?dial in the URL, a panel tunes how dragging feels.
+  if (new URLSearchParams(location.search).has('dial')) import('./dial').then(({ dial }) => dial(engine));
   // On the dev server, a bar at the bottom plays, pauses and scrubs through the intro.
   if (import.meta.env.DEV) import('./scrub').then(({ scrub }) => scrub(() => intro(engine)));
   else if ('intro' in document.documentElement.dataset) {

@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { compile } from 'svelte/compiler';
 import { DEFAULT_SETTINGS, stickerProps } from '../site/src/lib/playground.ts';
 import { FORMATS, stickerCode } from '../site/src/lib/sticker-code.ts';
+import { engineAccess } from '../site/src/lib/docs-code.ts';
 import { highlightCode } from '../site/src/lib/highlight.ts';
 
 const settings = {
@@ -53,6 +54,17 @@ test('HTML exports spell adapter options correctly and omit inactive boolean att
   const js = stickerCode('js', props, settings);
   assert.match(js, /createStickerEngine\(\{ shadow: 0, residue: 0\.25, hoverPeel: false, gyroscope: true \}/);
   assert.match(js, /rotation: -12,[\s\S]*border: 0,[\s\S]*fillHoles: true/);
+});
+
+test('JavaScript docs methods remain safe when the renderer is unavailable', () => {
+  for (const call of ['engine.reset();', 'engine.setExploded(true);', 'engine.setMirrorSource(null);']) {
+    const run = new Function('engine', engineAccess('js', call));
+    assert.doesNotThrow(() => run(null));
+  }
+
+  const engine = { exploded: false, setExploded(on) { this.exploded = on; } };
+  new Function('engine', engineAccess('js', 'engine.setExploded(true);'))(engine);
+  assert.equal(engine.exploded, true);
 });
 
 test('highlighting preserves the exact source and colors imports in each format', () => {

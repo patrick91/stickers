@@ -2,15 +2,15 @@
 
 Peelable, draggable stickers for the web. One WebGL2 engine, with adapters for Web Components, React, and Svelte. Each adapter keeps ordinary image markup in the layout, including when JavaScript or WebGL2 is unavailable.
 
-Try it at [stickers.patrick.wtf](https://stickers.patrick.wtf), and tune a sticker and copy its code in the [sticker lab](https://stickers.patrick.wtf/lab/).
+Try the [demo](https://stickers.patrick.wtf), explore the [interactive docs](https://stickers.patrick.wtf/docs/), or tune a sticker and copy its code in the [sticker lab](https://stickers.patrick.wtf/lab/).
 
 ```sh
 npm install @patrick91/stickers
 ```
 
-The package is ESM only and ships TypeScript declarations. Use TypeScript's `bundler`, `node16`, or `nodenext` module resolution. Bare package imports in the HTML examples need a bundler or an import map. The demo artwork isn't included in the package.
+The package is ESM only and ships TypeScript declarations. Use TypeScript's `bundler`, `node16`, or `nodenext` module resolution. Bare package imports in the HTML examples need a bundler or an import map. Replace `/art/planet.png` with your own artwork; demo images aren't included in the package.
 
-Stickers need WebGL2: Chrome and Edge 56, Firefox 51, or Safari 15 and later. Without it, and until the script runs, the artwork stays an ordinary image in the page.
+The renderer needs WebGL2. If it cannot start, or JavaScript is unavailable, the artwork stays an ordinary image in the page.
 
 ## Choose an integration
 
@@ -18,7 +18,7 @@ Stickers need WebGL2: Chrome and Edge 56, Firefox 51, or Safari 15 and later. Wi
 |---|---|---|
 | `@patrick91/stickers` | Adding stickers to existing images, or controlling the renderer directly | No framework |
 | `@patrick91/stickers/web-components` | Reusable HTML elements, with plain image fallback before registration | No framework |
-| `@patrick91/stickers/react` | React components and a context hook | React 18.3 or 19 |
+| `@patrick91/stickers/react` | React components and a context hook | React 18.3.1 or 19 |
 | `@patrick91/stickers/svelte` | Native Svelte components and a context store | Svelte 5 |
 
 Framework peers are optional; only install the one you use.
@@ -26,7 +26,7 @@ Framework peers are optional; only install the one you use.
 ### Plain JavaScript
 
 ```html
-<img id="planet" src="/art/planet.png" width="150" alt="Ringed planet">
+<img id="planet" src="/art/planet.png" width="150" height="120" alt="Ringed planet">
 
 <script type="module">
   import { createStickerEngine, mountSticker } from '@patrick91/stickers';
@@ -43,7 +43,9 @@ Framework peers are optional; only install the one you use.
 </script>
 ```
 
-`createStickerEngine()` returns `null` outside the browser or when WebGL2 cannot initialize. `mountSticker()` waits for the image to load, uses it as the layout anchor by default, and returns a cleanup function. It builds outlines a few at a time between frames, artwork on screen first, so a page full of stickers doesn't freeze while it loads; each image stays visible until its sticker takes over. Set an explicit `anchor` or `width` in its options when you need to control layout or texture size. For loaded images, canvases, or bitmaps without an existing image element, use the lower-level `StickerEngine.add()` API.
+`createStickerEngine()` returns `null` outside the browser, before `document.body` exists, or when WebGL2 cannot initialize. `mountSticker()` safely accepts `null`; otherwise, it waits for the image to load, uses it as the layout anchor by default, and returns a cleanup function. Call that function before removing the image, then destroy the engine when the page unmounts.
+
+Outline builds run in batches, prioritising visible artwork so the page can respond between them. Each image stays visible until its sticker takes over. Set an explicit `anchor` or `width` to control layout or texture size. For loaded images, canvases, or bitmaps without an existing image element, use the lower-level `StickerEngine.add()` API.
 
 ### Web Components
 
@@ -60,7 +62,11 @@ Framework peers are optional; only install the one you use.
 </peel-sticker-provider>
 ```
 
-Registration is explicit, safe to import in SSR, and idempotent. Put an ordinary `img` directly in each `peel-sticker` and use its `width`, `height`, `alt`, and `crossorigin` attributes as usual. To offer the artwork in more than one format, such as AVIF with a PNG fallback, wrap the `img` in a `picture`; the sticker uses whichever source the browser picks. The element's own styles only reach an `img` that is its direct child, so give an `img` inside a `picture` `display: block; width: 100%; height: auto` yourself, and `transform: rotate(var(--peel-rotation))` to match `rotate` before the sticker loads. The wrapper accepts `sticker-id`, `rotate`, `finish` (named finishes), `cut`, `border`, and the boolean `fill-holes` attribute. The provider accepts `persist` and reads its optional JavaScript `options` property when connected. Call `provider.reset()` or `provider.setExploded(true)` to control the sheet.
+Registration is explicit, safe during server rendering, and safe to call more than once. Put an ordinary `img` directly in each `peel-sticker` and use its `width`, `height`, `alt`, and `crossorigin` attributes as usual.
+
+To offer multiple image formats, wrap the `img` in a `picture`; the sticker uses whichever source the browser picks. The element's styles only reach direct children, so style a nested `img` with `display: block; width: 100%; height: auto` and `transform: rotate(var(--peel-rotation, 0deg))` to match `rotate` while the image is visible.
+
+The wrapper accepts `sticker-id`, `rotate`, `finish` (named finishes), `cut`, `border`, and the boolean `fill-holes` attribute. The provider accepts `persist` and reads its optional JavaScript `options` property when connected. Set `options` before calling `defineStickerElements()` for existing markup, or before inserting a new provider into the document. Call `provider.reset()` or `provider.setExploded(true)` to control the sheet.
 
 ### React
 
@@ -77,7 +83,7 @@ export function Page() {
 }
 ```
 
-`useStickers()` returns the nearest provider's engine, or `null` until it is mounted. The components accept `className` and `style` for layout.
+In a component beneath the provider, `useStickers()` returns its engine, or `null` before mount and when WebGL2 is unavailable. `Sticker` accepts `className` and `style` for layout; the provider adds no wrapper element.
 
 ### Svelte
 
@@ -92,16 +98,16 @@ export function Page() {
 </StickerProvider>
 ```
 
-Inside a component beneath a provider, `const engine = useStickers()` gives you a readable store. Call `$engine?.reset()` or `$engine?.setExploded(true)`. Stickers accept `class` and `style` for layout.
+Import `useStickers` from `@patrick91/stickers/svelte` inside a component beneath the provider. `const engine = useStickers()` gives you a readable store whose value is the engine or `null`. Call `$engine?.reset()` or `$engine?.setExploded(true)`. Stickers accept `class` and `style` for layout.
 
 ## Supply a mirror reflection
 
-The `mirror` finish reflects a built-in room by default. Supply a ready image, canvas, bitmap, or video frame to replace it for every mirror sticker on that engine:
+The `mirror` finish reflects a built-in room by default. Supply a loaded image, canvas, bitmap, or ready video element to replace it for every mirror sticker on that engine:
 
 ```js
-engine.setMirrorSource(canvas);                 // After drawing into a canvas
-engine.setMirrorSource(video, { flipX: true }); // For each ready camera frame
-engine.setMirrorSource(null);                   // Clear the frame and restore the built-in room
+engine?.setMirrorSource(canvas);                // After drawing into a canvas
+engine?.setMirrorSource(video, { flipX: true }); // For each ready camera frame
+engine?.setMirrorSource(null);                  // Restore the built-in room
 ```
 
 Use a same-origin or CORS-readable source. A return value of `false` means the frame was not uploaded. Call again as new frames arrive. The library never requests camera access, starts playback, or stops media tracks. Your app owns those steps. Get the engine from `useStickers()` in React, the `useStickers()` store in Svelte, or the provider element’s `engine` property in Web Components.
@@ -114,8 +120,9 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 
 | Sticker option | Default | What it does |
 |---|---|---|
-| `width`, `height` | The image's width | Width in CSS pixels, which also sets the texture resolution. Without it the sticker takes its CSS width, or the image's own, and takes no space until the image loads. With `width`, `height` reserves the space before then. |
-| `alt` | Empty | Accessible name. Omit it for decorative stickers. |
+| `width` | CSS or intrinsic image width | Artwork width in CSS pixels; also sets the texture resolution. In Web Components, set it on the inner `img`. |
+| `height` | From the image's aspect ratio | Set together with `width`, in the artwork's aspect ratio, to reserve space before the image loads. Width alone does not reserve its height. |
+| `alt` | `''` in React and Svelte | Accessible name. Use `alt=""` for decorative images, including ordinary HTML `img` elements. |
 | `rotate` | `0` | Initial rotation in degrees. Use `rotation` with `mountSticker()`. |
 | `finish` | `'gloss'` | Surface material. |
 | `cut` | `'contour'` | Follow the artwork, or use `'circle'`, `'rect'`, or `'rounded'`. |
@@ -151,12 +158,21 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `dropSpring` | `25` | How quickly a dropped sticker settles back onto the page, per second. |
 | `light` | `[-0.38, -0.56, 0.74]` | Direction to the light: x to the right, y down, z towards the viewer. |
 | `shadowSlope` | `[0.3, 0.52]` | Shadow offset in pixels per pixel of height. |
-| `hdr` | `2.5` | On an HDR screen, how many times brighter than white a `glow` sticker shines in the dark. `1` turns it off. Needs a browser with WebGL `drawingBufferToneMapping` (Chrome 160, or earlier behind the Experimental Web Platform features flag); elsewhere nothing changes. |
+| `hdr` | `2.5` | On an HDR screen, how many times brighter than white a `glow` sticker shines in the dark. `1` turns it off. Requires WebGL `drawingBufferToneMapping` and floating-point colour buffers; the engine detects support at startup and uses standard rendering elsewhere. |
 | `maxDpr` | `2` | Highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens. |
 | `overscan` | `240` | Pixels the canvas extends above and below the viewport, so scrolling doesn't show undrawn stickers. |
 | `zIndex` | `30` | Stacking order of the canvas. |
 
-To change an option on a live engine, assign it on `engine.opts` and call `engine.invalidate()`, e.g. `engine.opts.shadow = 0.8; engine.invalidate()`. `persist`, `zIndex`, and `maxDpr`, and whether `hdr` is on, are read when the engine starts or measures the page, so create a new engine to change those. The React and Svelte providers and the `peel-sticker-provider` element read their options once, when they mount.
+The React and Svelte providers and the `peel-sticker-provider` element read their options once, when they mount. For most live changes, assign the option on `engine.opts` and call `engine.invalidate()`:
+
+```js
+if (engine) {
+  engine.opts.shadow = 0.8;
+  engine.invalidate();
+}
+```
+
+Recreate the engine to change `persist`, `zIndex` or whether HDR is enabled. A live `maxDpr` change affects the canvas after the next resize, but does not rebuild existing textures; set it at setup for consistent canvas and texture resolution. `overscan` can change on a live engine.
 
 ## API reference
 
@@ -272,7 +288,7 @@ The same components and props as React, with `class` and `style` strings in plac
 
 ## Accessibility and motion
 
-- Each sticker stays an `img` in the page, so assistive technology reads the artwork as usual, and the canvas is hidden from it. Give meaningful stickers an `alt`, and leave decorative ones without.
+- The canvas is hidden from assistive technology; the original markup supplies the accessible name. Give meaningful stickers descriptive `alt` text. Use `alt=""` for decorative images; React and Svelte stickers default to it.
 - Peeling and dragging work with a mouse, pen, or finger. There's no keyboard equivalent, so don't make anything reachable only by moving a sticker.
 - With `prefers-reduced-motion: reduce`, stickers don't drop in or lift an edge under the pointer, and `reset()` and `setExploded()` jump to the end instead of animating. Dragging still follows the pointer.
 - While a sticker is held, text selection is turned off for the page.
@@ -281,7 +297,7 @@ The same components and props as React, with `class` and `style` strings in plac
 
 - One canvas draws every sticker, and only when something on it changes.
 - Stickers cut the same way from the same image file share one outline and one set of textures.
-- Building an outline takes a few milliseconds per sticker, more on a phone. `mountSticker()` and the adapters spread those builds across frames, artwork on screen first. `add()` builds at once.
+- Building an outline takes a few milliseconds per sticker, more on a phone. `mountSticker()` and the adapters spread those builds across tasks, prioritising visible artwork so the page can respond between batches. `add()` builds at once.
 - With the default `maxDpr`, a sticker's texture is at most 2.6 times its `width` and 2048 pixels across, so artwork files wider than that only cost download time. With `<peel-sticker>`, you can serve AVIF or WebP in a `picture`.
 
 ## Licence

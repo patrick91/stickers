@@ -120,7 +120,7 @@ const BASE_VALUES: Record<typeof BASES[number], { gloss: number; grain: number }
 
 function CustomFinishDemo() {
   const [finish, setFinish] = useState({ base: 'holo' as typeof BASES[number], ...BASE_VALUES.holo, tack: 0.5 });
-  const code = useSnippet([['src', '/stickers/strawberry.svg'], ['width', 160], ['finish', finish]]);
+  const code = useSnippet([['src', '/stickers/strawberry.svg'], ['width', 160], ['border', 0], ['finish', finish]]);
   return (
     <Demo code={code} controls={<>
       <Choice label="base" options={BASES.map(base => [base, base] as const)} value={finish.base}
@@ -221,7 +221,8 @@ function Methods() {
         </Demo>
       </Section>
       <Section id="mirror" title={<code>setMirrorSource(source, options?)</code>}>
-        <p>The <code>mirror</code> finish reflects a built-in room. Pass a ready image, canvas, bitmap or video frame to reflect that instead, and <code>null</code> to go back to the room. The library never asks for the camera: your app starts it and calls this for each frame. The <a href="/lab/#webcam-mirror">sticker lab</a> has a live webcam version.</p>
+        <p>The <code>mirror</code> finish reflects a built-in room. Pass a loaded image, canvas, bitmap or ready video to replace the reflection for every mirror sticker on the engine. Pass <code>null</code> to restore the room.</p>
+        <p>Use a same-origin or CORS-readable source. The method returns <code>false</code> if it cannot upload the frame. For video, call it again as frames arrive; use <code>{'{ flipX: true }'}</code> for a mirrored camera view. Your app owns camera permissions, playback and stopping media tracks. Try it in the <a href="/lab/#webcam-mirror">webcam mirror lab</a>.</p>
         <Demo code={engineAccess(format, `engine.setMirrorSource(${mirror === 'room' ? 'null' : 'canvas'});`)}
           controls={<Choice label="Reflect" options={[['room', 'The built-in room'], ['canvas', 'A canvas']] as const} value={mirror} onChange={setMirror} />}>
           <Sticker src="/stickers/mirror-rim.svg" width={180} finish="mirror" cut="circle" border={0} alt="" />
@@ -272,7 +273,7 @@ export function Docs() {
             <header className="docs-header">
               <nav className="docs-nav"><a href="/">Stickers</a><a href="/lab/">Sticker lab</a></nav>
               <h1>Docs</h1>
-              <p className="docs-lede">Every sticker on this page is live: peel it, then change its options below it. Pick your framework and the code follows.</p>
+              <p className="docs-lede">Add peelable stickers to your site. Choose an integration, try the live examples, and copy the code with your settings.</p>
               <FrameworkPicker value={format} onChange={setFormat} />
             </header>
             <Sidebar />
@@ -280,13 +281,17 @@ export function Docs() {
               <h2>Getting started</h2>
               <Section id="install" title="Install">
                 <pre className="code" tabIndex={0}><code>npm install @patrick91/stickers</code></pre>
-                <p>The package is ESM only and ships TypeScript declarations. Framework peers are optional: React 18.3 or 19, or Svelte 5, only if you use that adapter. Stickers need WebGL2 (Chrome and Edge 56, Firefox 51, Safari 15). Without it, and until the script runs, each sticker stays an ordinary image.</p>
+                <p>The package is ESM only and includes TypeScript declarations. JavaScript and Web Components need no framework. For React, use 18.3.1 or 19; for Svelte, use 5. Only install the framework you use.</p>
+                <p>Use a bundler or an import map to resolve package imports in the browser. In TypeScript, use <code>bundler</code>, <code>node16</code> or <code>nodenext</code> module resolution.</p>
+                <p>The renderer needs WebGL2. If it cannot start, or JavaScript is unavailable, the artwork stays an ordinary image.</p>
               </Section>
               <Section id="setup" title="Set up">
-                <p>One provider owns the canvas every sticker is drawn on. Put it once around the page, and stickers anywhere inside it.</p>
+                <p>{format === 'js' ? 'Create one engine per document and share it between your stickers.' : 'Use one provider per document. It owns a shared canvas and draws every sticker nested inside it.'}</p>
+                <p>Replace <code>/art/planet.png</code> with your own artwork; demo images are not included in the package. Serve images from the same origin, or use a server with CORS headers and set <code>{format === 'react' || format === 'svelte' ? 'crossOrigin="anonymous"' : 'crossorigin="anonymous"'}</code>.</p>
                 <Code code={setupSnippet(format)} />
-                {format === 'js' && <p><code>createStickerEngine()</code> returns <code>null</code> outside the browser or without WebGL2, and <code>mountSticker()</code> then does nothing. It waits for the image to load, and returns a cleanup function.</p>}
-                {format === 'elements' && <p>Put an ordinary <code>img</code> directly in each <code>peel-sticker</code>, or in a <code>picture</code> to offer AVIF with a fallback. Registration is safe to import during server rendering.</p>}
+                {format === 'js' && <p><code>createStickerEngine()</code> returns <code>null</code> outside the browser, before <code>document.body</code> exists, or if WebGL2 cannot start. <code>mountSticker()</code> safely accepts <code>null</code>; otherwise, it waits for the image to load. Call each returned cleanup function before removing its image, then destroy the engine when the page unmounts.</p>}
+                {format === 'elements' && <p>Put an ordinary <code>img</code> directly in each <code>peel-sticker</code>, or inside a <code>picture</code> for multiple image formats. Style a nested <code>img</code> with <code>display: block; width: 100%; height: auto</code> and <code>transform: rotate(var(--peel-rotation, 0deg))</code>. Registration is explicit, safe during server rendering, and safe to call more than once.</p>}
+                <p>The examples below assume this setup. See the <a href="https://github.com/patrick91/stickers/tree/main/packages/stickers#api-reference">full API reference</a> for all options, methods and exported types.</p>
               </Section>
 
               <h2>Sticker options</h2>
@@ -303,7 +308,7 @@ export function Docs() {
                 <BorderDemo />
               </Option>
               <Option id="fill-holes" name="fillHoles" fallback="false">
-                <p>For contour cuts, backs the gaps the artwork encloses with stock, so they don't show the page through. The printed artwork doesn't change.</p>
+                <p>For contour cuts, fills enclosed gaps with sticker backing instead of letting the page show through. The printed artwork stays unchanged. In HTML, use the boolean <code>fill-holes</code> attribute.</p>
                 <FillHolesDemo />
               </Option>
               <Option id="rotate" name="rotate" fallback="0">
@@ -311,8 +316,8 @@ export function Docs() {
                 <RotateDemo />
               </Option>
               <Option id="width" name="width" fallback="the image's width">
-                <p>How wide the sticker is, in pixels. The engine also draws its texture, and its border, at this size. Leave it out and the sticker takes the width your CSS gives it, or else the image file's own width.</p>
-                <p>Give a width, here or in CSS, when you can: until the image loads, a sticker without one takes no space, and the page moves when it arrives. If the layout makes the box narrower than the width, the whole sticker shrinks to fit.</p>
+                <p>The artwork's width in CSS pixels, which also sets its texture resolution. Without it, the sticker uses its CSS width or the image's intrinsic width. In Web Components, set <code>width</code> on the inner <code>img</code>.</p>
+                <p>Set both <code>width</code> and <code>height</code> in the artwork's aspect ratio to reserve space before it loads. Width alone does not reserve its height. If the layout makes the box narrower, the sticker scales down to fit.</p>
                 <WidthDemo />
               </Option>
               <Section id="custom-finish" title="Custom finishes">
@@ -321,7 +326,7 @@ export function Docs() {
               </Section>
 
               <h2>Engine options</h2>
-              <p className="docs-note">These belong to the provider, so they change every sticker on this page. Providers read them once, when they mount; to change one later, assign it on <code>engine.opts</code> and call <code>engine.invalidate()</code>.</p>
+              <p className="docs-note">These options apply to every sticker on an engine. Pass them to the provider or <code>createStickerEngine()</code> at setup. Providers read options once, when they mount. For most live changes, assign the option on <code>engine.opts</code> and call <code>engine.invalidate()</code>. Recreate the engine to change <code>persist</code>, <code>zIndex</code> or whether HDR is enabled; see <a href="#max-dpr"><code>maxDpr</code></a> for its resize behaviour.</p>
               <Option id="shadow" name="shadow" fallback="0.55">
                 <p>Shadow opacity, 0 to 1. Raise it on dark pages.</p>
                 <EngineOption name="shadow" art="vuejs-original" pose={HELD} hint={HELD_HINT} control={(value, set) => <Range label="shadow" value={value} min={0} max={1} step={0.05} onChange={set} />} />
@@ -348,7 +353,7 @@ export function Docs() {
                 <EngineOption name="liftHeight" art="django-plain" pose={HELD} hint={HELD_HINT} control={(value, set) => <Range label="liftHeight" value={value} min={0} max={60} units="px" onChange={set} />} />
               </Option>
               <Option id="light" name="light" fallback="[-0.38, -0.56, 0.74]">
-                <p>Direction to the light: x to the right, y down, z towards you. It moves the highlights and the shadows.</p>
+                <p>Direction to the light: x to the right, y down, z towards you. It changes the highlights and shading. Set the shadow's direction separately with <a href="#shadow-slope"><code>shadowSlope</code></a>.</p>
                 <EngineOption name="light" art="svelte-original" pose={HELD} hint={HELD_HINT} control={(value, set) => vector(['x', 'y', 'z'], value, next => set(next as typeof value), -1, 1)} />
               </Option>
               <Option id="shadow-slope" name="shadowSlope" fallback="[0.3, 0.52]">
@@ -362,22 +367,24 @@ export function Docs() {
               </Option>
               <Option id="hdr" name="hdr" fallback="2.5">
                 <p>On an HDR screen, how many times brighter than white a <code>glow</code> sticker shines in the dark. Set it to <code>1</code> to keep everything within the page's white. Whether HDR is on is decided when the engine starts.</p>
-                <p>It needs WebGL's <code>drawingBufferToneMapping</code>, which Chrome plans to ship in version 160; earlier versions have it behind <code>chrome://flags/#enable-experimental-web-platform-features</code>. Other browsers and SDR screens render the sticker as before.</p>
+                <p>It requires WebGL's <code>drawingBufferToneMapping</code> and floating-point colour buffers on an HDR display. The engine detects support at startup; unsupported browsers and SDR screens use standard rendering.</p>
                 <Code code={engineSnippet(format, [['hdr', 1]])} />
               </Option>
               <Option id="max-dpr" name="maxDpr" fallback="2">
                 <p>The highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens, at the cost of softer stickers. Values above the screen's own ratio change nothing.</p>
+                <p>Set it at setup for consistent canvas and texture resolution. A live change takes effect on the canvas after a resize, but does not rebuild existing textures. This demo triggers that resize for you.</p>
                 <EngineOption name="maxDpr" art="postgresql-original" hint={<ScreenDpr />}
                   control={(value, set) => <Choice label="maxDpr" options={[[1, '1'], [1.5, '1.5'], [2, '2'], [3, '3']] as const} value={value} onChange={set} />} />
               </Option>
               <Option id="persist" name="persist" fallback="off">
-                <p>A local storage key under which the engine remembers where visitors left stickers that have an <code>id</code>. This page uses one: move the sticker below, then reload.</p>
+                <p>A <code>localStorage</code> key for remembering sticker positions. Give each sticker a stable, unique <code>id</code> (<code>sticker-id</code> in HTML), and use a different storage key for each independent layout. This page uses one: move the sticker below, then reload. <code>reset()</code> clears saved positions for the stickers it resets.</p>
                 <Demo code={engineSnippet(format, [['persist', 'page-stickers']])}>
                   <Sticker id="persist-demo" src="/stickers/bolt.webp" width={110} alt="" />
                 </Demo>
               </Option>
               <Section id="z-index" title={<span><code>zIndex</code>, <code>overscan</code></span>}>
-                <p><code>zIndex</code> (default 30) is the canvas's stacking order. <code>overscan</code> (default 240) is how many pixels the canvas reaches above and below the window, so a fast scroll doesn't show undrawn stickers. Both are read when the engine starts.</p>
+                <p><code>zIndex</code> (default 30) sets the stacking order of the shared canvas and pointer-capture layer at startup. Keep it below dialogs and other controls that must appear above the stickers.</p>
+                <p><code>overscan</code> (default 240) extends the canvas above and below the viewport by that many pixels, so fast scrolling doesn't reveal undrawn stickers. Larger values use more GPU memory. Unlike <code>zIndex</code>, it can change on a live engine.</p>
                 <Code code={engineSnippet(format, [['zIndex', 30], ['overscan', 240]])} />
               </Section>
 
@@ -387,7 +394,7 @@ export function Docs() {
               <h2>Notes</h2>
               <Section id="accessibility" title="Accessibility">
                 <ul>
-                  <li>Each sticker stays an <code>img</code> in the page, so assistive technology reads it as usual. Give meaningful stickers an <code>alt</code>, and leave decorative ones without.</li>
+                  <li>The canvas is hidden from assistive technology; the original markup supplies the accessible name. Give meaningful stickers descriptive <code>alt</code> text. Use <code>alt=""</code> for decorative images; React and Svelte stickers default to it.</li>
                   <li>Peeling works with a mouse, pen or finger, but not the keyboard, so don't make anything reachable only by moving a sticker.</li>
                   <li>With reduced motion, stickers don't drop in or lift under the pointer, and <code>reset()</code> and <code>setExploded()</code> jump instead of animating.</li>
                 </ul>
@@ -396,7 +403,7 @@ export function Docs() {
                 <ul>
                   <li>One canvas draws every sticker, and only when something on it changes.</li>
                   <li>Stickers cut the same way from the same file share one outline and one set of textures.</li>
-                  <li>Outlines are built a few per frame, artwork on screen first, so a page full of stickers doesn't freeze while it loads.</li>
+                  <li><code>mountSticker()</code> and the adapters spread outline builds across tasks, prioritising visible artwork so the page can respond between batches. The lower-level <code>add()</code> method builds each outline immediately.</li>
                 </ul>
               </Section>
             </article>

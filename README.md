@@ -1,6 +1,12 @@
 # Peelable Stickers
 
-A framework-agnostic WebGL2 library for peelable stickers and its [interactive demo](https://stickers.patrick.wtf). Start with the vanilla engine or use the Web Components, React, or Svelte adapter. The [sticker lab](https://stickers.patrick.wtf/lab/) lets you preview settings and copy code for any of the four integrations.
+A framework-agnostic WebGL2 library for peelable stickers and its [interactive demo](https://stickers.patrick.wtf). Start with plain JavaScript or use the Web Components, React, or Svelte adapter.
+
+- [Interactive docs](https://stickers.patrick.wtf/docs/): setup guides and live examples.
+- [Sticker lab](https://stickers.patrick.wtf/lab/): preview settings and copy code for any integration.
+- [Package README](./packages/stickers/README.md): usage and the full API reference.
+
+## Repository
 
 - [`packages/stickers`](./packages/stickers): `@patrick91/stickers`, with the WebGL2 engine, framework adapters, and TypeScript declarations.
 - [`site`](./site): a static Vite + React demo that consumes the workspace package. The artwork used by the demo isn't bundled in the npm package.
@@ -12,19 +18,23 @@ Use Node.js 22.12 or later.
 ```sh
 npm ci
 npm run dev
+```
+
+Run validation separately:
+
+```sh
 npm run check
 npm test
 npm run build
 ```
 
-Install the package with `npm install @patrick91/stickers`. To try unreleased changes in another app, pack them and install that file from the other app:
+To use the published package in another app, run `npm install @patrick91/stickers` there. To try local changes, build a tarball from this repository:
 
 ```sh
 npm pack --workspace @patrick91/stickers
-npm install /path/to/stickers/patrick91-stickers-0.2.2.tgz
 ```
 
-See the [package README](./packages/stickers/README.md) for usage and the full API.
+Then, from the other app, run `npm install /absolute/path/to/the-generated.tgz`, using the filename printed by `npm pack`.
 
 ## Publish the package
 
@@ -34,8 +44,9 @@ GitHub Actions publishes the package when a version tag is pushed. It uses npm's
 2. Push that to `main`, then tag the commit with the version and push the tag:
 
    ```sh
-   git tag v0.2.1
-   git push origin v0.2.1
+   version=$(node -p "require('./packages/stickers/package.json').version")
+   git tag "v$version"
+   git push origin "v$version"
    ```
 
 The [Publish workflow](./.github/workflows/publish.yml) fails if the tag doesn't match the version. Otherwise it runs the checks and tests and publishes. To see the files a release would contain, run `npm publish --workspace @patrick91/stickers --dry-run`.
@@ -47,6 +58,8 @@ npm trusts the workflow by its file name. That's set in the package's settings o
 The code in this repository is MIT licensed; see [`LICENSE`](./LICENSE). The `@patrick91/stickers` package ships the same licence. The licence doesn't cover the artwork: the sticker images in `site/public/stickers` and their sources in `site/art`, the project and laptop logos, and the fonts. The third-party ones keep their own licences, listed below and next to the files.
 
 The project-logo sticker sheets use SVGs from [Devicon v2.18.0](https://github.com/devicons/devicon/tree/v2.18.0) (commit `ff435a0fff0391aefbf70d63a3fe7cfe64f82df0`). The original file names and [Devicon license](./site/public/stickers/projects/LICENSE.txt) are kept alongside the SVGs. The FastAPI sticker uses the mark from the [FastAPI project’s official teal vector logo](https://github.com/fastapi/fastapi/blob/f0a982fba97c78dc5390dacb63cdb8961f759144/docs/en/docs/img/logo-teal-vector.svg). The logos are trademarks of their respective owners and are shown to identify the projects. The ghost in the materials section is the Ghost from Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (flat style, MIT licence in [`site/public/stickers/ghost-LICENSE.txt`](./site/public/stickers/ghost-LICENSE.txt)). The hands in the home page's intro animation, `site/public/hand*.png`, are Fluent Emoji's Palm Down Hand in four skin tones (3D style, same licence). The laptop lid logos on the home page are listed in [`site/public/laptops/LICENSE.txt`](./site/public/laptops/LICENSE.txt).
+
+## Regenerate demo artwork
 
 The demo's original sticker artwork sources are in `site/art`. To regenerate the PNGs with Chromium, install Playwright locally without adding it as a dependency:
 

@@ -67,6 +67,8 @@ export function engineSnippet(format: Format, props: Props) {
     return `${provider}
 
 <script type="module">
+  import { defineStickerElements } from '@patrick91/stickers/web-components';
+
   // Set before the elements are defined: the provider reads them once.
   document.querySelector('peel-sticker-provider').options = ${object(rest)};
   defineStickerElements();
@@ -86,7 +88,7 @@ export function engineAccess(format: Format, call: string) {
 <!-- ${'$'}engine is null until the provider has mounted. -->
 <button onclick={() => ${call.replaceAll('engine.', '$engine?.').replace(/;$/, '')}}>…</button>`;
   if (format === 'elements') return `const engine = document.querySelector('peel-sticker-provider').engine;\n\n${call.replaceAll('engine.', 'engine?.')}`;
-  return call;
+  return call.replaceAll('engine.', 'engine?.');
 }
 
 /** The whole first example: install, provider, one sticker. */
@@ -119,7 +121,7 @@ export function Page() {
     <img src="/art/planet.png" width="150" height="120" alt="Ringed planet">
   </peel-sticker>
 </peel-sticker-provider>`;
-  return `<img id="planet" src="/art/planet.png" width="150" alt="Ringed planet">
+  return `<img id="planet" src="/art/planet.png" width="150" height="120" alt="Ringed planet">
 
 <script type="module">
   import { createStickerEngine, mountSticker } from '@patrick91/stickers';

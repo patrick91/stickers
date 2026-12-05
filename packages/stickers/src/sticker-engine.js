@@ -708,11 +708,11 @@ const DEFAULTS = {
   maxDpr: 2,
   detachAt: 0.74,                  // fraction of the sticker that must be peeled before it lets go
   liftHeight: 15,
-  swing: 6,                        // most a held sticker turns as the pointer moves, in degrees; 0 keeps it straight
-  swingStrength: 1,                // how far a given pointer speed turns it
-  swingSpring: 12,                 // how quickly it turns back, per second
-  swingDamping: 0.6,               // how much it overshoots on the way back: 1 doesn't, lower wobbles
-  swingSmoothing: 18,              // how quickly the swing follows the pointer's speed, per second; lower is lazier
+  swing: 50,                       // most a held sticker turns as the pointer moves, in degrees; 0 keeps it straight
+  swingStrength: 3.95,             // how far a given pointer speed turns it
+  swingSpring: 17.5,               // how quickly it turns back, per second
+  swingDamping: 0.45,              // how much it overshoots on the way back: 1 doesn't, lower wobbles
+  swingSmoothing: 35.5,            // how quickly the swing follows the pointer's speed, per second; lower is lazier
   catchUp: 14,                     // how quickly a sticker reaches the pointer after it comes off, per second
   liftSpring: 17,                  // how quickly a grabbed sticker rises to liftHeight, per second
   dropSpring: 25,                  // how quickly a dropped sticker settles back down, per second

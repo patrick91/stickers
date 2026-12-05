@@ -4,7 +4,7 @@
 
 - A sticker no longer jumps to the pointer as it comes off the page. It glides there over a moment, as its folded flap lays flat.
 - New `swing`, `swingStrength`, `swingSpring`, `swingDamping`, `swingSmoothing`, `catchUp`, `liftSpring` and `dropSpring` options set how a dragged sticker turns, reaches the pointer, rises and settles.
-- A sticker you drag stays exactly under the pointer, and swings only a little, up to about 6°, settling back as the pointer stops. Before, it trailed the pointer on a spring, swung by up to about 23°, and stayed tilted where you dropped it.
+- A sticker you drag stays exactly under the pointer, and swings with the pointer's speed, up to about 50°, settling back as the pointer stops. Before, it trailed the pointer on a spring, swung by up to about 23°, and stayed tilted where you dropped it.
 - A sticker that starts away from home, such as one `persist` puts back where it was left after a reload, no longer leaves a mark at its home. It leaves one again once `reset()` returns it there.
 
 ## 0.2.2

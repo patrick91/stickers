@@ -141,11 +141,11 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `gyroscope` | `false` | Slide the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap. |
 | `detachAt` | `0.74` | How much of a sticker must be peeled, as a fraction of its length in the pull direction, before it comes off and follows the pointer. |
 | `liftHeight` | `15` | How high a held sticker floats, in pixels. It moves the shadow further out. |
-| `swing` | `6` | Most a held sticker turns, in degrees, as the pointer moves it. `0` keeps it straight. |
-| `swingStrength` | `1` | How far a given pointer speed turns a held sticker, up to `swing`. |
-| `swingSpring` | `12` | How quickly a held sticker turns back once the pointer slows, per second. |
-| `swingDamping` | `0.6` | How much it overshoots on the way back. `1` doesn't; lower values wobble. |
-| `swingSmoothing` | `18` | How quickly the swing follows the pointer's speed, per second. Lower values make it lazier. |
+| `swing` | `50` | Most a held sticker turns, in degrees, as the pointer moves it. `0` keeps it straight. |
+| `swingStrength` | `3.95` | How far a given pointer speed turns a held sticker, up to `swing`. |
+| `swingSpring` | `17.5` | How quickly a held sticker turns back once the pointer slows, per second. |
+| `swingDamping` | `0.45` | How much it overshoots on the way back. `1` doesn't; lower values wobble. |
+| `swingSmoothing` | `35.5` | How quickly the swing follows the pointer's speed, per second. Lower values make it lazier. |
 | `catchUp` | `14` | How quickly a sticker reaches the pointer after it comes off the page, per second. |
 | `liftSpring` | `17` | How quickly a grabbed sticker rises to `liftHeight`, per second. |
 | `dropSpring` | `25` | How quickly a dropped sticker settles back onto the page, per second. |

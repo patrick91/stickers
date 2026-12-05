@@ -35,7 +35,7 @@ const STICKERS: LidSticker[] = [
   { id: 'lid-typescript', src: `${P}/typescript-original.svg`, width: 108, height: 108, alt: 'TypeScript logo', at: [43, 21, 7], rotate: -6 },
   { id: 'lid-vue', src: `${P}/vuejs-original.svg`, width: 108, height: 108, alt: 'Vue.js logo', at: [64, 27, 7], rotate: 10, fillHoles: true },
   { id: 'lid-seal', src: `${S}/seal.webp`, width: 660, height: 660, alt: 'Works on my machine, certified', at: [84, 42, 11], rotate: 8, border: 5 },
-  { id: 'lid-floppy', src: `${S}/floppy.webp`, width: 600, height: 630, alt: 'Floppy disk labelled ctrl + S', at: [33, 49, 8], rotate: -8 },
+  { id: 'lid-floppy', src: `${S}/floppy.webp`, width: 600, height: 630, alt: 'Floppy disk labelled cmd + S', at: [33, 49, 8], rotate: -8 },
   { id: 'lid-bolt', src: `${S}/bolt.webp`, width: 486, height: 810, alt: 'Lightning bolt', at: [88, 69, 5], rotate: 14 },
   { id: 'lid-react', src: `${P}/react-original.svg`, width: 108, height: 108, alt: 'React logo', at: [80, 81, 8], rotate: -7, fillHoles: true },
   { id: 'lid-postgresql', src: `${P}/postgresql-original.svg`, width: 108, height: 108, alt: 'PostgreSQL logo', at: [21, 84, 7], rotate: 6 },

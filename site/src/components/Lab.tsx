@@ -59,7 +59,7 @@ export function Lab() {
         <footer className="foot">
           <div className="foot-stickers">
             <PeelSticker id="seal" src={`${STICKERS}/seal.webp`} width={132} height={132} rotate={-10} border={5} alt="Works on my machine, certified" />
-            <PeelSticker id="floppy" src={`${STICKERS}/floppy.webp`} width={104} height={109} rotate={6} alt="Floppy disk labelled ctrl + S" />
+            <PeelSticker id="floppy" src={`${STICKERS}/floppy.webp`} width={104} height={109} rotate={6} alt="Floppy disk labelled cmd + S" />
           </div>
           <div className="foot-credit">
             <p className="spec">A project by <a href="https://patrick.wtf">Patrick Arminio</a>.</p>

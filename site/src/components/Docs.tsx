@@ -164,7 +164,7 @@ function Methods() {
       <Section id="reset" title={<code>reset(sticker?)</code>}>
         <p>Flies one sticker, or all of them, back home, and forgets where the visitor left them. Peel this one off, drop it somewhere, then press the button in the corner.</p>
         <Demo code={engineAccess(format, 'engine.reset();')}>
-          <Sticker src="/stickers/floppy.webp" width={130} alt="Floppy disk labelled ctrl + S" />
+          <Sticker src="/stickers/floppy.webp" width={130} alt="Floppy disk labelled cmd + S" />
         </Demo>
       </Section>
       <Section id="set-exploded" title={<code>setExploded(on)</code>}>

@@ -62,7 +62,7 @@ const ART = {
     rrect(g, 34, 98, 132, 104, [8, 8, 0, 0]); g.fillStyle = '#fffdf7'; g.fill(); g.stroke();
     g.lineWidth = 2; g.strokeStyle = 'rgba(23,22,28,.22)';
     for (const y of [150, 168, 186]) { g.beginPath(); g.moveTo(48, y); g.lineTo(152, y); g.stroke(); }
-    g.save(); g.translate(100, 138); g.rotate(-0.05); g.textAlign = 'center'; g.fillStyle = '#e5383b'; g.font = '27px ' + MARKER; g.fillText('ctrl + S', 0, 0); g.restore();
+    g.save(); g.translate(100, 138); g.rotate(-0.05); g.textAlign = 'center'; g.fillStyle = '#e5383b'; g.font = '27px ' + MARKER; g.fillText('cmd + S', 0, 0); g.restore();
     rrect(g, 18, 176, 9, 14, 2); g.fillStyle = INK; g.fill();
   }),
   seal: () => art(220, 220, (g) => {

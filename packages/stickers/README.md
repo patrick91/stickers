@@ -151,11 +151,12 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `dropSpring` | `25` | How quickly a dropped sticker settles back onto the page, per second. |
 | `light` | `[-0.38, -0.56, 0.74]` | Direction to the light: x to the right, y down, z towards the viewer. |
 | `shadowSlope` | `[0.3, 0.52]` | Shadow offset in pixels per pixel of height. |
+| `hdr` | `2.5` | On an HDR screen, how many times brighter than white a `glow` sticker shines in the dark. `1` turns it off. Needs a browser with WebGL `drawingBufferToneMapping` (Chrome 160, or earlier behind the Experimental Web Platform features flag); elsewhere nothing changes. |
 | `maxDpr` | `2` | Highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens. |
 | `overscan` | `240` | Pixels the canvas extends above and below the viewport, so scrolling doesn't show undrawn stickers. |
 | `zIndex` | `30` | Stacking order of the canvas. |
 
-To change an option on a live engine, assign it on `engine.opts` and call `engine.invalidate()`, e.g. `engine.opts.shadow = 0.8; engine.invalidate()`. `persist`, `zIndex`, and `maxDpr` are read when the engine starts or measures the page, so create a new engine to change those. The React and Svelte providers and the `peel-sticker-provider` element read their options once, when they mount.
+To change an option on a live engine, assign it on `engine.opts` and call `engine.invalidate()`, e.g. `engine.opts.shadow = 0.8; engine.invalidate()`. `persist`, `zIndex`, and `maxDpr`, and whether `hdr` is on, are read when the engine starts or measures the page, so create a new engine to change those. The React and Svelte providers and the `peel-sticker-provider` element read their options once, when they mount.
 
 ## API reference
 

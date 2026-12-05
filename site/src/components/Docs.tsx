@@ -23,7 +23,7 @@ const NAV: [group: string, items: [id: string, label: string][]][] = [
   ['Sticker options', [['finish', 'finish'], ['cut', 'cut'], ['border', 'border'], ['fill-holes', 'fillHoles'], ['rotate', 'rotate'], ['width', 'width'], ['custom-finish', 'Custom finishes']]],
   ['Engine options', [
     ['shadow', 'shadow'], ['residue', 'residue'], ['hover-peel', 'hoverPeel'], ['touch-hold', 'touchHold'], ['detach-at', 'detachAt'],
-    ['lift-height', 'liftHeight'], ['light', 'light'], ['shadow-slope', 'shadowSlope'], ['gyroscope', 'gyroscope'], ['max-dpr', 'maxDpr'],
+    ['lift-height', 'liftHeight'], ['light', 'light'], ['shadow-slope', 'shadowSlope'], ['gyroscope', 'gyroscope'], ['hdr', 'hdr'], ['max-dpr', 'maxDpr'],
     ['persist', 'persist'], ['z-index', 'zIndex, overscan'],
   ]],
   ['Engine methods', [['reset', 'reset()'], ['set-exploded', 'setExploded()'], ['mirror', 'setMirrorSource()']]],
@@ -50,7 +50,7 @@ function FinishDemo() {
   const [finish, setFinish] = useState<StickerFinishName>('holo');
   const code = useSnippet([['src', PLANET], ['width', 200], ['finish', finish]]);
   return (
-    <Demo code={code} hint={finish === 'glow' ? 'Switch to dark mode to see it glow.' : undefined}
+    <Demo code={code} hint={finish === 'glow' ? <>Switch to dark mode to see it glow. On an HDR screen it shines brighter than white; see <a href="#hdr"><code>hdr</code></a>.</> : undefined}
       controls={<Choice label="finish" options={MATERIALS.map(({ finish, name }) => [finish, name] as const)} value={finish} onChange={setFinish} />}>
       <Sticker src={PLANET} width={200} finish={finish} alt="Ringed planet" />
     </Demo>
@@ -359,6 +359,11 @@ export function Docs() {
                 <p>Slides the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap.</p>
                 <EngineOption name="gyroscope" art="typescript-original" hint="Try this one on a phone."
                   control={(value, set) => <Toggle label="gyroscope" checked={value} onChange={set} />} />
+              </Option>
+              <Option id="hdr" name="hdr" fallback="2.5">
+                <p>On an HDR screen, how many times brighter than white a <code>glow</code> sticker shines in the dark. Set it to <code>1</code> to keep everything within the page's white. Whether HDR is on is decided when the engine starts.</p>
+                <p>It needs WebGL's <code>drawingBufferToneMapping</code>, which Chrome plans to ship in version 160; earlier versions have it behind <code>chrome://flags/#enable-experimental-web-platform-features</code>. Other browsers and SDR screens render the sticker as before.</p>
+                <Code code={engineSnippet(format, [['hdr', 1]])} />
               </Option>
               <Option id="max-dpr" name="maxDpr" fallback="2">
                 <p>The highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens, at the cost of softer stickers. Values above the screen's own ratio change nothing.</p>

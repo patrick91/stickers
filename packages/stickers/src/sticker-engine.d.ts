@@ -93,6 +93,11 @@ export interface EngineOptions {
   residue?: number;
   /** Highlights slide as a phone or tablet tilts. iOS asks for permission on the first tap. Default false. */
   gyroscope?: boolean;
+  /**
+   * On an HDR screen, how many times brighter than white a glowing sticker shines in the dark. Default 2.5; 1 turns it off.
+   * Needs a browser with WebGL `drawingBufferToneMapping`; elsewhere stickers render as on any other screen.
+   */
+  hdr?: number;
 }
 
 export class Sticker {

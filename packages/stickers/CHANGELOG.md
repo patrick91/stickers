@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On an HDR screen, a `glow` sticker in the dark shines brighter than the page's white. The new `hdr` option sets how much brighter; `1` turns it off. It needs WebGL `drawingBufferToneMapping`, which Chrome plans to ship in version 160.
 - A sticker no longer jumps to the pointer as it comes off the page. It glides there over a moment, as its folded flap lays flat.
 - New `swing`, `swingStrength`, `swingSpring`, `swingDamping`, `swingSmoothing`, `catchUp`, `liftSpring` and `dropSpring` options set how a dragged sticker turns, reaches the pointer, rises and settles.
 - A sticker you drag stays exactly under the pointer, and swings with the pointer's speed, up to about 50°, settling back as the pointer stops. Before, it trailed the pointer on a spring, swung by up to about 23°, and stayed tilted where you dropped it.

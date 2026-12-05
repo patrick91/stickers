@@ -60,6 +60,7 @@ uniform vec2 uEnv;          // environment shift (pointer parallax)
 uniform vec4 uFin;          // gloss, material kind, grain, show-through
 uniform vec3 uPtr;          // pointer in viewport px, and whether there is one
 uniform float uGlow;        // how dark the surroundings are, 0..1
+uniform float uHdr;         // how much brighter than white a glowing sticker shines, 1 on SDR screens
 uniform float uTrim;        // 1: no border, so the sticker ends exactly where the artwork does
 uniform vec3 uPaper;
 uniform vec3 uBack;
@@ -265,6 +266,8 @@ vec4 shadeFront(vec2 m, vec3 N, vec3 s, vec4 raw, float flapSh) {
   float clear = kind == 2 ? 1.0 : 0.0;
   float a = c.a + film * clamp(mix(0.1, 0.03, clear) + g * 2.0 + 0.16 * edge, 0.0, 1.0);
   rgb += g * (c.a - rgb) + film * (vec3(0.07, 0.09, 0.11) * mix(1.0, 0.35, clear) + g * 2.0 + edge * (0.1 + 0.08 * facing));
+  // on an HDR screen the phosphor shines brighter than the page's white
+  if (kind == 10) rgb += (uHdr - 1.0) * glint * c.a;
   return vec4(rgb, a);
 }
 
@@ -724,6 +727,7 @@ const DEFAULTS = {
   persist: null,                   // localStorage key; stickers with an id remember where they were left
   residue: 1,                      // strength of the mark a sticker leaves where it was first stuck; 0 turns it off
   gyroscope: false,                // highlights slide as a phone or tablet tilts; iOS asks for permission on the first tap
+  hdr: 2.5,                        // on an HDR screen, how many times brighter than white a glowing sticker shines; 1 turns it off
 };
 
 export class StickerEngine {
@@ -761,6 +765,13 @@ export class StickerEngine {
     this.ok = !!gl;
     this._tick = this._tick.bind(this);
     if (!gl) return;
+    // HDR screens: a half-float buffer the browser doesn't clip at white. Without tone mapping it would only cost memory.
+    this._hdr = this.opts.hdr > 1 && !!gl.drawingBufferToneMapping && !!window.matchMedia
+      && window.matchMedia('(dynamic-range: high)').matches && !!gl.getExtension('EXT_color_buffer_float');
+    if (this._hdr) {
+      gl.drawingBufferStorage(gl.RGBA16F, cv.width, cv.height);   // kept when the canvas is resized
+      gl.drawingBufferToneMapping({ mode: 'extended' });
+    }
     document.body.append(cv, ct);
     try {
       this._initGL();
@@ -1372,6 +1383,7 @@ export class StickerEngine {
     gl.uniform2f(this.u.uEnv, this.env.x, this.env.y);
     gl.uniform3f(this.u.uPtr, this.pointer.cx, this.pointer.cy, this.pointer.seen ? 1 : 0);
     gl.uniform1f(this.u.uShadow, this.opts.shadow);
+    gl.uniform1f(this.u.uHdr, this._hdr ? this.opts.hdr : 1);
     // marks first, so every sticker sits on top of them
     if (this.opts.residue > 0) for (const s of this.stickers) {
       if (s.hidden || !s.marked) continue;

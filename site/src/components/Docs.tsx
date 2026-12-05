@@ -367,7 +367,7 @@ export function Docs() {
               </Option>
               <Option id="max-dpr" name="maxDpr" fallback="2">
                 <p>The highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens, at the cost of softer stickers. Values above the screen's own ratio change nothing.</p>
-                <EngineOption name="maxDpr" art="angular-original" hint={<ScreenDpr />}
+                <EngineOption name="maxDpr" art="postgresql-original" hint={<ScreenDpr />}
                   control={(value, set) => <Choice label="maxDpr" options={[[1, '1'], [1.5, '1.5'], [2, '2'], [3, '3']] as const} value={value} onChange={set} />} />
               </Option>
               <Option id="persist" name="persist" fallback="off">

@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useId, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useStickers } from '@patrick91/stickers/react';
-import type { EngineOptions } from '@patrick91/stickers';
+import type { EngineOptions, EngineSticker } from '@patrick91/stickers';
 import { CodeBlock } from '../CodeBlock';
 import { FRAMEWORKS, language } from '../../lib/docs-code';
 import type { Format } from '../../lib/sticker-code';
@@ -75,20 +75,43 @@ export function ApplyEngineOptions({ options }: { options: DemoEngineOptions }) 
   return null;
 }
 
-export function Demo({ children, controls, code, hint }: {
+// The engine's undocumented demo hook: holds a sticker up, or peeled back short of coming off, while
+// nobody touches it, so options that only matter mid-drag show without dragging.
+export type Pose = { lift: true } | { peel: number };
+type DemoSticker = EngineSticker & { anchor: HTMLElement | null; pose: Pose | null };
+
+export function Demo({ children, controls, code, hint, pose }: {
   children: ReactNode;
   controls?: ReactNode;
   code?: string;
   hint?: ReactNode;
+  pose?: Pose;
 }) {
   const format = useFramework();
   const engine = useStickers();
+  const stage = useRef<HTMLDivElement>(null);
   const label = FRAMEWORKS.find(({ id }) => id === format)!.label;
+  // This demo's own stickers: the reset button leaves the rest of the page alone.
+  const own = () => (engine?.stickers ?? []).filter(s => stage.current?.contains((s as DemoSticker).anchor ?? null)) as DemoSticker[];
+
+  useEffect(() => {
+    if (!engine || !pose) return;
+    // Stickers join the engine once their artwork loads, so look until this one has.
+    let frame = requestAnimationFrame(function apply() {
+      const stickers = own();
+      if (!stickers.length) { frame = requestAnimationFrame(apply); return; }
+      for (const sticker of stickers) sticker.pose = pose;
+      engine.invalidate();
+    });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, pose]);
+
   return (
     <div className="demo">
       <div className="demo-stage">
-        <div className="demo-stickers">{children}</div>
-        <button type="button" className="demo-reset" onClick={() => engine?.reset()} disabled={!engine}
+        <div className="demo-stickers" ref={stage}>{children}</div>
+        <button type="button" className="demo-reset" onClick={() => own().forEach(sticker => engine?.reset(sticker))} disabled={!engine}
           aria-label="Put the stickers back" title="Put the stickers back">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
         </button>

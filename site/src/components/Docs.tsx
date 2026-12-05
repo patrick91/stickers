@@ -10,7 +10,7 @@ import {
   ApplyEngineOptions, Choice, Code, Demo, ENGINE_DEFAULTS, EngineOptionsContext, FrameworkContext, FrameworkPicker,
   Range, Toggle, useEngineOptions, useFramework, useFrameworkChoice,
 } from './docs/ui';
-import type { DemoEngineOptions } from './docs/ui';
+import type { DemoEngineOptions, Pose } from './docs/ui';
 
 // The docs page: every option with a live sticker to try it on, and its code in the framework the
 // reader picked at the top. One engine draws every sticker on the page, as the docs recommend.
@@ -134,19 +134,33 @@ function CustomFinishDemo() {
   );
 }
 
-function EngineOption<K extends keyof DemoEngineOptions>({ name, art, hint, control }: {
+// Shadows and the point a sticker comes off only show mid-drag, and a hand on the sticker can't also
+// move a slider, so those demos hold their sticker in place.
+const HELD: Pose = { lift: true };
+const HELD_HINT = 'Held up for you, as if someone were dragging it.';
+const PEELED: Pose = { peel: 0.5 };
+
+function EngineOption<K extends keyof DemoEngineOptions>({ name, art, hint, pose, control }: {
   name: K;
   art: string;
   hint?: ReactNode;
+  pose?: Pose;
   control: (value: DemoEngineOptions[K], set: (value: DemoEngineOptions[K]) => void) => ReactNode;
 }) {
   const [options, set] = useEngineOptions();
   const code = engineSnippet(useFramework(), [[name, options[name] as Value]]);
   return (
-    <Demo code={code} hint={hint} controls={control(options[name], value => set(name, value))}>
+    <Demo code={code} hint={hint} pose={pose} controls={control(options[name], value => set(name, value))}>
       <Sticker src={logo(art)} width={130} alt="" />
     </Demo>
   );
+}
+
+/** The reader's own pixel ratio, which is only known in the browser. */
+function ScreenDpr() {
+  const [dpr, setDpr] = useState<number>();
+  useEffect(() => setDpr(window.devicePixelRatio), []);
+  return dpr ? <>This screen's ratio is {Math.round(dpr * 100) / 100}.</> : null;
 }
 
 const vector = (labels: string[], value: readonly number[], set: (value: number[]) => void, min: number, max: number) => labels.map((label, i) => (
@@ -154,11 +168,43 @@ const vector = (labels: string[], value: readonly number[], set: (value: number[
     onChange={next => set(value.map((old, j) => j === i ? next : old))} />
 ));
 
+/** A sunset to reflect, drawn rather than loaded so the demo needs no file. */
+function sunset() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const g = canvas.getContext('2d')!;
+  const sky = g.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, '#2b1055');
+  sky.addColorStop(0.55, '#d53369');
+  sky.addColorStop(0.8, '#ffb347');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#fff3c4';
+  g.beginPath();
+  g.arc(256, 330, 70, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#1a0b2e';
+  g.beginPath();
+  g.moveTo(0, 512);
+  g.lineTo(0, 380);
+  g.quadraticCurveTo(140, 320, 260, 390);
+  g.quadraticCurveTo(380, 450, 512, 360);
+  g.lineTo(512, 512);
+  g.fill();
+  return canvas;
+}
+
 function Methods() {
   const engine = useStickers();
   const format = useFramework();
   const [exploded, setExploded] = useState(false);
   useEffect(() => { engine?.setExploded(exploded); }, [engine, exploded]);
+  const [mirror, setMirror] = useState<'room' | 'canvas'>('room');
+  useEffect(() => {
+    if (!engine || mirror === 'room') return;
+    engine.setMirrorSource(sunset());
+    return () => { engine.setMirrorSource(null); };
+  }, [engine, mirror]);
   return (
     <>
       <Section id="reset" title={<code>reset(sticker?)</code>}>
@@ -176,7 +222,8 @@ function Methods() {
       </Section>
       <Section id="mirror" title={<code>setMirrorSource(source, options?)</code>}>
         <p>The <code>mirror</code> finish reflects a built-in room. Pass a ready image, canvas, bitmap or video frame to reflect that instead, and <code>null</code> to go back to the room. The library never asks for the camera: your app starts it and calls this for each frame. The <a href="/lab/#webcam-mirror">sticker lab</a> has a live webcam version.</p>
-        <Demo code={engineAccess(format, 'engine.setMirrorSource(video, { flipX: true });')}>
+        <Demo code={engineAccess(format, `engine.setMirrorSource(${mirror === 'room' ? 'null' : 'canvas'});`)}
+          controls={<Choice label="Reflect" options={[['room', 'The built-in room'], ['canvas', 'A canvas']] as const} value={mirror} onChange={setMirror} />}>
           <Sticker src="/stickers/mirror-rim.svg" width={180} finish="mirror" cut="circle" border={0} alt="" />
         </Demo>
       </Section>
@@ -277,14 +324,14 @@ export function Docs() {
               <p className="docs-note">These belong to the provider, so they change every sticker on this page. Providers read them once, when they mount; to change one later, assign it on <code>engine.opts</code> and call <code>engine.invalidate()</code>.</p>
               <Option id="shadow" name="shadow" fallback="0.55">
                 <p>Shadow opacity, 0 to 1. Raise it on dark pages.</p>
-                <EngineOption name="shadow" art="vuejs-original" control={(value, set) => <Range label="shadow" value={value} min={0} max={1} step={0.05} onChange={set} />} />
+                <EngineOption name="shadow" art="vuejs-original" pose={HELD} hint={HELD_HINT} control={(value, set) => <Range label="shadow" value={value} min={0} max={1} step={0.05} onChange={set} />} />
               </Option>
               <Option id="residue" name="residue" fallback="1">
-                <p>Strength of the faint ghost a sticker leaves where it was first stuck. Peel this one off to see it; <code>0</code> turns it off.</p>
+                <p>Strength of the faint ghost a sticker leaves where it was first stuck. Drop this one somewhere else to see it, then change its strength; <code>0</code> turns it off.</p>
                 <EngineOption name="residue" art="astro-original" control={(value, set) => <Range label="residue" value={value} min={0} max={2} step={0.1} onChange={set} />} />
               </Option>
               <Option id="hover-peel" name="hoverPeel" fallback="true">
-                <p>Lifts the edge nearest a hovering mouse, to show the sticker can be peeled.</p>
+                <p>Lifts the edge nearest a hovering mouse, to show the sticker can be peeled. Point at this one, then turn it off. Touch screens never hover, so it does nothing there.</p>
                 <EngineOption name="hoverPeel" art="nextjs-original" control={(value, set) => <Toggle label="hoverPeel" checked={value} onChange={set} />} />
               </Option>
               <Option id="touch-hold" name="touchHold" fallback="170">
@@ -293,20 +340,20 @@ export function Docs() {
                   control={(value, set) => <Range label="touchHold" value={value} min={0} max={600} step={10} units="ms" onChange={set} />} />
               </Option>
               <Option id="detach-at" name="detachAt" fallback="0.74">
-                <p>How much of a sticker must be peeled, as a fraction of its length, before it comes off and follows the pointer.</p>
-                <EngineOption name="detachAt" art="rust-original" control={(value, set) => <Range label="detachAt" value={value} min={0.2} max={1} step={0.02} onChange={set} />} />
+                <p>How much of a sticker must be peeled, as a fraction of its length, before it comes off and follows the pointer. This one rests peeled halfway to that point, so the fold grows and shrinks with the slider. Pull it the rest of the way to feel where it comes off.</p>
+                <EngineOption name="detachAt" art="rust-original" pose={PEELED} control={(value, set) => <Range label="detachAt" value={value} min={0.2} max={1} step={0.02} onChange={set} />} />
               </Option>
               <Option id="lift-height" name="liftHeight" fallback="15">
                 <p>How high a held sticker floats, in pixels. The higher it is, the further out its shadow falls.</p>
-                <EngineOption name="liftHeight" art="django-plain" control={(value, set) => <Range label="liftHeight" value={value} min={0} max={60} units="px" onChange={set} />} />
+                <EngineOption name="liftHeight" art="django-plain" pose={HELD} hint={HELD_HINT} control={(value, set) => <Range label="liftHeight" value={value} min={0} max={60} units="px" onChange={set} />} />
               </Option>
               <Option id="light" name="light" fallback="[-0.38, -0.56, 0.74]">
                 <p>Direction to the light: x to the right, y down, z towards you. It moves the highlights and the shadows.</p>
-                <EngineOption name="light" art="svelte-original" control={(value, set) => vector(['x', 'y', 'z'], value, next => set(next as typeof value), -1, 1)} />
+                <EngineOption name="light" art="svelte-original" pose={HELD} hint={HELD_HINT} control={(value, set) => vector(['x', 'y', 'z'], value, next => set(next as typeof value), -1, 1)} />
               </Option>
               <Option id="shadow-slope" name="shadowSlope" fallback="[0.3, 0.52]">
                 <p>How far the shadow falls, in pixels across and down per pixel of height.</p>
-                <EngineOption name="shadowSlope" art="vite-original" control={(value, set) => vector(['x', 'y'], value, next => set(next as typeof value), -1, 1)} />
+                <EngineOption name="shadowSlope" art="vite-original" pose={HELD} hint={HELD_HINT} control={(value, set) => vector(['x', 'y'], value, next => set(next as typeof value), -1, 1)} />
               </Option>
               <Option id="gyroscope" name="gyroscope" fallback="false">
                 <p>Slides the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap.</p>
@@ -314,8 +361,8 @@ export function Docs() {
                   control={(value, set) => <Toggle label="gyroscope" checked={value} onChange={set} />} />
               </Option>
               <Option id="max-dpr" name="maxDpr" fallback="2">
-                <p>The highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens.</p>
-                <EngineOption name="maxDpr" art="angular-original"
+                <p>The highest device pixel ratio the canvas renders at. Lower it to save GPU time on dense screens, at the cost of softer stickers. Values above the screen's own ratio change nothing.</p>
+                <EngineOption name="maxDpr" art="angular-original" hint={<ScreenDpr />}
                   control={(value, set) => <Choice label="maxDpr" options={[[1, '1'], [1.5, '1.5'], [2, '2'], [3, '3']] as const} value={value} onChange={set} />} />
               </Option>
               <Option id="persist" name="persist" fallback="off">
@@ -324,7 +371,7 @@ export function Docs() {
                   <Sticker id="persist-demo" src="/stickers/bolt.webp" width={110} alt="" />
                 </Demo>
               </Option>
-              <Section id="z-index" title={<><code>zIndex</code>, <code>overscan</code></>}>
+              <Section id="z-index" title={<span><code>zIndex</code>, <code>overscan</code></span>}>
                 <p><code>zIndex</code> (default 30) is the canvas's stacking order. <code>overscan</code> (default 240) is how many pixels the canvas reaches above and below the window, so a fast scroll doesn't show undrawn stickers. Both are read when the engine starts.</p>
                 <Code code={engineSnippet(format, [['zIndex', 30], ['overscan', 240]])} />
               </Section>

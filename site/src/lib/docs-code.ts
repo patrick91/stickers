@@ -26,7 +26,11 @@ const jsx = (props: Props) => props.map(([name, value]) => typeof value === 'str
 
 /** One sticker with these props, as the reader's framework writes it. The first two props are src and width. */
 export function stickerSnippet(format: Format, props: Props) {
-  if (format === 'react' || format === 'svelte') return `<Sticker ${jsx(props).join(' ')} />`;
+  if (format === 'react' || format === 'svelte') {
+    const line = `<Sticker ${jsx(props).join(' ')} />`;
+    // Long tags, such as a custom finish's, put one prop on each line rather than scroll sideways.
+    return line.length <= 90 ? line : `<Sticker\n${jsx(props).map(prop => `  ${prop}\n`).join('')}/>`;
+  }
   const [[, src], [, width]] = props;
   const rest = props.slice(2);
   if (format === 'elements') {
@@ -42,7 +46,9 @@ export function stickerSnippet(format: Format, props: Props) {
 </peel-sticker>`;
   }
   const options = rest.map(([name, value]) => [name === 'rotate' ? 'rotation' : name, value] as [string, Value]);
-  return `mountSticker(engine, document.querySelector('img'), ${object([['width', width], ...options])});`;
+  const all: Props = [['width', width], ...options];
+  const line = `mountSticker(engine, document.querySelector('img'), ${object(all)});`;
+  return line.length <= 90 ? line : `mountSticker(engine, document.querySelector('img'), {\n${all.map(([name, value]) => `  ${name}: ${literal(value)},\n`).join('')}});`;
 }
 
 /** The engine created with these options. */

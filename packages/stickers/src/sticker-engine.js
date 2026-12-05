@@ -540,6 +540,7 @@ export class Sticker {
     this.pvx = 0; this.pvy = 0; this.pvvx = 0; this.pvvy = 0; this.lagX = 0; this.lagY = 0;
     this.rotV = 0; this.rot0 = this.rot;
     this.hint = null;
+    this.pose = null;                // see _step
     this.ground = 1;                 // brightness of the page under its home, for the residue mark
     this.fly = null;
 
@@ -888,13 +889,16 @@ export class StickerEngine {
   /** Send every sticker (or one) back to where the layout put it. */
   reset(sticker) {
     const list = sticker ? [sticker] : this.stickers;
-    list.forEach((s, i) => {
+    let i = 0;
+    for (const s of list) {
       if (this.active === s) this._release();
       s.marked = true;
-      if (this.reduced) { s.ox = 0; s.oy = 0; s.rot = s.baseRot; s.state = 'idle'; return; }
+      if (this.reduced) { s.ox = 0; s.oy = 0; s.rot = s.baseRot; s.state = 'idle'; continue; }
+      // Only stickers away from home take a turn, so one moved sticker on a full page leaves at once.
+      if (!s.ox && !s.oy && s.rot === s.baseRot && s.state === 'idle') continue;
       s.state = 'fly';
-      s.fly = { ox: s.ox, oy: s.oy, r: s.rot, t: -i * 0.035, d: 0.5 };
-    });
+      s.fly = { ox: s.ox, oy: s.oy, r: s.rot, t: -i++ * 0.035, d: 0.5 };
+    }
     this._save();
     this.invalidate();
   }
@@ -1230,6 +1234,16 @@ export class StickerEngine {
         tx = nx * tau; ty = ny * tau;
         if (tau > s.byTack(0.48, this.opts.detachAt, 0.93) * (far + near)) this._detach(s);
       } else { tx = s.floorNx * s.floor; ty = s.floorNy * s.floor; }
+    } else if (s.state === 'idle' && s.pose && !this.explodeTarget) {
+      // Undocumented: a pose the page holds the sticker in while nobody touches it, so the docs can
+      // show options that only matter mid-peel. { peel: 0.9, nx, ny } folds the edge towards local
+      // (nx, ny) back to 90% of the way to coming off; { lift: true } holds it up like a held sticker.
+      const { peel, nx = 0.6, ny = 0.8 } = s.pose;
+      if (peel) {
+        const far = s.support(nx, ny), near = s.support(-nx, -ny);
+        const tau = peel * s.byTack(0.48, this.opts.detachAt, 0.93) * (far + near);
+        tx = nx * tau; ty = ny * tau;
+      }
     } else if (s.state === 'idle' && !this.explodeTarget && !this.reduced) {
       // an edge lifts towards a hovering mouse, or for a moment after a tap
       let at = null, amount = 0;
@@ -1259,7 +1273,8 @@ export class StickerEngine {
     const tau = s.tau;
     if (tau > 0.02) { s.nx = s.fx / tau; s.ny = s.fy / tau; }
 
-    let liftTarget = s.state === 'held' ? this.opts.liftHeight : 0;
+    const posed = s.state === 'idle' && s.pose && s.pose.lift && !this.explodeTarget;
+    let liftTarget = s.state === 'held' || posed ? this.opts.liftHeight : 0;
     if (s.state === 'fly') {
       const f = s.fly;
       f.t += dt;

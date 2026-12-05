@@ -62,16 +62,19 @@
 
 /* The lid ends at the edges of the window: no rubber-band past them, where the body's background
    would show again as a seam. */
-:root { overscroll-behavior: none; }
+:root { overscroll-behavior: none; overflow-x: clip; }
 body {
   margin: 0;
   position: relative;
-  min-height: 100dvh;              /* short pages still fill the window, grain and all */
+  /* Nothing past the right edge can scroll the page sideways, such as the intro's hands. With the
+     root clipping too, this clips the body itself instead of being handed to the window, where iOS
+     Safari ignores it. clip, unlike hidden, leaves the page scrolling vertically on the window. */
+  overflow-x: clip;
+  min-height: 100svh;              /* short pages still fill the window, grain and all, without relaying out as a phone's address bar moves */
   background: var(--lid) radial-gradient(90rem 40rem at 15% 0%, var(--lid-hi), transparent 70%) no-repeat;
   color: var(--ink);
   font: 400 1rem/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
 }
 body::before {
   content: "";
@@ -157,8 +160,10 @@ section { display: grid; gap: 1.5rem; }
     position: fixed;
     animation: title-under-lid linear both;
     animation-timeline: --lid;
-    /* From when the lid's top reaches the top of the window, i.e. it has covered the title. */
-    animation-range: cover calc(100vh - 20px) cover calc(100vh + 20px);
+    /* From when the lid's top reaches the top of the window, i.e. it has covered the title. Measured
+       from the window's top edge, not with 100vh, which on phones is the height with the address bar
+       hidden. */
+    animation-range: exit-crossing -20px exit-crossing 20px;
   }
 }
 @keyframes title-under-lid { to { opacity: 0; visibility: hidden; } }

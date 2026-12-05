@@ -18,12 +18,19 @@
   // A theme picked with the switch; otherwise the system's.
   const theme = localStorage.getItem('theme');
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
+
+  // Phone browsers tint their address bar with this: the lid's colour (--lid in lab.css) in either theme.
+  const tint = document.createElement('meta');
+  tint.name = 'theme-color';
+  const paint = () => { tint.content = isDark() ? '#202227' : '#d9dce1'; };
+  paint();
+  document.head.append(tint);
 
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.querySelector('.theme-switch');
-    const system = window.matchMedia('(prefers-color-scheme: dark)');
-    const isDark = () => (root.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
-    const sync = () => button.setAttribute('aria-pressed', String(isDark()));
+    const sync = () => { button.setAttribute('aria-pressed', String(isDark())); paint(); };
     button.addEventListener('click', () => {
       const next = isDark() ? 'light' : 'dark';
       root.dataset.theme = next;

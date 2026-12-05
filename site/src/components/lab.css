@@ -60,11 +60,14 @@
   color-scheme: dark;
 }
 
+/* The lid ends at the edges of the window: no rubber-band past them, where the body's background
+   would show again as a seam. */
+:root { overscroll-behavior: none; }
 body {
   margin: 0;
   position: relative;
-  background: var(--lid);
-  background-image: radial-gradient(90rem 40rem at 15% 0%, var(--lid-hi), transparent 70%);
+  min-height: 100dvh;              /* short pages still fill the window, grain and all */
+  background: var(--lid) radial-gradient(90rem 40rem at 15% 0%, var(--lid-hi), transparent 70%) no-repeat;
   color: var(--ink);
   font: 400 1rem/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;

@@ -232,7 +232,7 @@ function intro(engine: NonNullable<HTMLElementTagNameMap['peel-sticker-provider'
   const admit = (s: Flyer, p: Plan) => {
     delete saved[p.id];
     attach(s, p);
-    s.age = 1;
+    s.age = 1; s.lift = 0; s.liftV = 0; // already in the envelope: no fading in or dropping onto the page
     ready.push({ s, p });
     ready.sort((a, b) => a.p.i - b.p.i);
   };

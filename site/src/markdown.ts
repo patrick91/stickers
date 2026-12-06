@@ -8,7 +8,7 @@ import { CREDITS } from './lib/credits';
 
 const SITE = 'https://stickers.patrick.wtf';
 
-const home = `# Peelable Stickers
+const home = `# Stickers you can peel
 
 Peelable, draggable stickers for the web, from the \`@patrick91/stickers\` npm package. One WebGL2 engine draws them, with adapters for plain JavaScript, Web Components, React and Svelte.
 
@@ -47,7 +47,7 @@ The stickers on the home page and in the docs that aren't drawn for this site, a
 ${CREDITS.map(c => `- ${c.name}: [${c.source}](${c.href})`).join('\n')}
 `;
 
-const llms = `# Peelable Stickers
+const llms = `# Stickers you can peel
 
 > Peelable, draggable stickers for the web: the \`@patrick91/stickers\` npm package, for plain JavaScript, Web Components, React and Svelte.
 

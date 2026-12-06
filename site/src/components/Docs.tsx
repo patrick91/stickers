@@ -281,13 +281,13 @@ export function Docs() {
               <h2>Getting started</h2>
               <Section id="install" title="Install">
                 <pre className="code" tabIndex={0}><code>npm install @patrick91/stickers</code></pre>
-                <p>The package is ESM only and includes TypeScript declarations. JavaScript and Web Components need no framework. For React, use 18.3.1 or 19; for Svelte, use 5. Only install the framework you use.</p>
+                <p>The package is ESM only and includes TypeScript declarations. {format === 'react' ? 'It needs React 18.3.1 or 19.' : format === 'svelte' ? 'It needs Svelte 5.' : 'It needs no framework.'}</p>
                 <p>Use a bundler or an import map to resolve package imports in the browser. In TypeScript, use <code>bundler</code>, <code>node16</code> or <code>nodenext</code> module resolution.</p>
                 <p>The renderer needs WebGL2. If it cannot start, or JavaScript is unavailable, the artwork stays an ordinary image.</p>
               </Section>
               <Section id="setup" title="Set up">
                 <p>{format === 'js' ? 'Create one engine per document and share it between your stickers.' : 'Use one provider per document. It owns a shared canvas and draws every sticker nested inside it.'}</p>
-                <p>Replace <code>/art/planet.png</code> with your own artwork; demo images are not included in the package. Serve images from the same origin, or use a server with CORS headers and set <code>{format === 'react' || format === 'svelte' ? 'crossOrigin="anonymous"' : 'crossorigin="anonymous"'}</code>.</p>
+                <p>Serve images from the same origin, or use a server with CORS headers and set <code>{format === 'react' || format === 'svelte' ? 'crossOrigin="anonymous"' : 'crossorigin="anonymous"'}</code>.</p>
                 <Code code={setupSnippet(format)} />
                 {format === 'js' && <p><code>createStickerEngine()</code> returns <code>null</code> outside the browser, before <code>document.body</code> exists, or if WebGL2 cannot start. <code>mountSticker()</code> safely accepts <code>null</code>; otherwise, it waits for the image to load. Call each returned cleanup function before removing its image, then destroy the engine when the page unmounts.</p>}
                 {format === 'elements' && <p>Put an ordinary <code>img</code> directly in each <code>peel-sticker</code>, or inside a <code>picture</code> for multiple image formats. Style a nested <code>img</code> with <code>display: block; width: 100%; height: auto</code> and <code>transform: rotate(var(--peel-rotation, 0deg))</code>. Registration is explicit, safe during server rendering, and safe to call more than once.</p>}
@@ -296,7 +296,7 @@ export function Docs() {
 
               <h2>Sticker options</h2>
               <Option id="finish" name="finish" fallback="'gloss'">
-                <p>The surface material. Fourteen are built in; <code>vinyl</code> is another name for <code>gloss</code>.</p>
+                <p>The surface material.</p>
                 <FinishDemo />
               </Option>
               <Option id="cut" name="cut" fallback="'contour'">
@@ -366,8 +366,8 @@ export function Docs() {
                   control={(value, set) => <Toggle label="gyroscope" checked={value} onChange={set} />} />
               </Option>
               <Option id="hdr" name="hdr" fallback="2.5">
-                <p>On an HDR screen, how many times brighter than white a <code>glow</code> sticker shines in the dark. Set it to <code>1</code> to keep everything within the page's white. Whether HDR is on is decided when the engine starts.</p>
-                <p>It requires WebGL's <code>drawingBufferToneMapping</code> and floating-point colour buffers on an HDR display. The engine detects support at startup; unsupported browsers and SDR screens use standard rendering.</p>
+                <p>On an HDR screen, how many times brighter than white a <code>glow</code> sticker shines in the dark. It only affects the <code>glow</code> finish; every other finish looks the same on any screen. Set it to <code>1</code> to keep everything within the page's white. Whether HDR is on is decided when the engine starts.</p>
+                <p>It requires WebGL's <code>drawingBufferToneMapping</code> and floating-point colour buffers on an HDR display. No browser enables <code>drawingBufferToneMapping</code> by default yet; Chrome has it behind the Experimental Web Platform features flag. The engine detects support at startup; unsupported browsers and SDR screens use standard rendering.</p>
                 <Code code={engineSnippet(format, [['hdr', 1]])} />
               </Option>
               <Option id="max-dpr" name="maxDpr" fallback="2">

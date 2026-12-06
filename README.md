@@ -1,8 +1,31 @@
 # Peelable Stickers
 
-A framework-agnostic WebGL2 library for peelable stickers and its [interactive demo](https://stickers.patrick.wtf). Start with plain JavaScript or use the Web Components, React, or Svelte adapter.
+Turn an image into a sticker visitors can peel, drag, and stick anywhere on the page. One WebGL2 canvas draws the stickers; without WebGL2, the images stay in place.
 
-- [Interactive docs](https://stickers.patrick.wtf/docs/): setup guides and live examples.
+[![Try the interactive demo: a laptop lid covered in peelable stickers](./site/public/social/card.png)](https://stickers.patrick.wtf/)
+
+## Add a sticker
+
+```sh
+npm install @patrick91/stickers
+```
+
+In a page served by a bundler such as Vite, start with your own transparent image:
+
+```html
+<img id="planet" src="/art/planet.png" width="150" height="120" alt="Ringed planet">
+
+<script type="module">
+  import { createStickerEngine, mountSticker } from '@patrick91/stickers';
+
+  const engine = createStickerEngine();
+  const dispose = mountSticker(engine, document.querySelector('#planet'), { finish: 'holo' });
+</script>
+```
+
+Share the engine between images. In a single-page app, call `dispose()` before removing the image and `engine?.destroy()` when the page unmounts.
+
+- [Interactive docs](https://stickers.patrick.wtf/docs/): setup and live examples for plain JavaScript, Web Components, React, and Svelte.
 - [Sticker lab](https://stickers.patrick.wtf/lab/): preview settings and copy code for any integration.
 - [Package README](./packages/stickers/README.md): usage and the full API reference.
 
@@ -28,7 +51,14 @@ npm test
 npm run build
 ```
 
-To use the published package in another app, run `npm install @patrick91/stickers` there. To try local changes, build a tarball from this repository:
+To run the browser interaction tests:
+
+```sh
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+To try local changes in another app, build a tarball from this repository:
 
 ```sh
 npm pack --workspace @patrick91/stickers
@@ -61,11 +91,10 @@ The project-logo sticker sheets use SVGs from [Devicon v2.18.0](https://github.c
 
 ## Regenerate demo artwork
 
-The demo's original sticker artwork sources are in `site/art`. To regenerate the PNGs with Chromium, install Playwright locally without adding it as a dependency:
+The demo's original sticker artwork sources are in `site/art`. To regenerate the PNGs with Chromium:
 
 ```sh
-npm install --no-save --workspace stickers-site playwright
-npx playwright install chromium
+npx playwright install --only-shell chromium
 node site/art/export.cjs
 ```
 

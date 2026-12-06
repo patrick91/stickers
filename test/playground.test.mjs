@@ -57,13 +57,13 @@ test('HTML exports spell adapter options correctly and omit inactive boolean att
 });
 
 test('JavaScript docs methods remain safe when the renderer is unavailable', () => {
-  for (const call of ['engine.reset();', 'engine.setExploded(true);', 'engine.setMirrorSource(null);']) {
-    const run = new Function('engine', engineAccess('js', call));
+  for (const args of [['reset'], ['setExploded', 'true'], ['setMirrorSource', 'null']]) {
+    const run = new Function('engine', engineAccess('js', ...args));
     assert.doesNotThrow(() => run(null));
   }
 
   const engine = { exploded: false, setExploded(on) { this.exploded = on; } };
-  new Function('engine', engineAccess('js', 'engine.setExploded(true);'))(engine);
+  new Function('engine', engineAccess('js', 'setExploded', 'true'))(engine);
   assert.equal(engine.exploded, true);
 });
 

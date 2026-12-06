@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- Buttons and dialogs above a sticker receive pointer input instead of peeling the sticker behind them.
+- Replacing the `img` inside a `peel-sticker`'s `picture` now replaces its sticker too.
 - Stickers can use an inline `svg` as their artwork: pass the element to `mountSticker()`, put it in `<peel-sticker>`, or give it to React's or Svelte's `<Sticker>` as its child in place of `src`. The sticker redraws when the svg's markup changes.
 - On an HDR screen, a `glow` sticker in the dark shines brighter than the page's white. The new `hdr` option sets how much brighter; `1` turns it off. It needs WebGL `drawingBufferToneMapping`, which Chrome plans to ship in version 160.
 - A sticker no longer jumps to the pointer as it comes off the page. It glides there over a moment, as its folded flap lays flat.

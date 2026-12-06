@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sticker interaction test</title>
+<style>
+  body { margin: 2rem; font: 16px system-ui; color: #262626; background: #faf9f6; }
+  main { position: relative; width: fit-content; }
+  img { display: block; }
+  button { padding: .5rem .75rem; cursor: pointer; }
+  #swap { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 40; }
+</style>
+<h1>Peelable stickers</h1>
+<main>
+  <peel-sticker-provider>
+    <peel-sticker cut="rect" sticker-id="sample">
+      <picture><img src="../site/public/stickers/planet.webp" width="220" alt="Ringed planet"></picture>
+    </peel-sticker>
+  </peel-sticker-provider>
+  <button id="swap">Swap artwork</button>
+</main>
+<p><button id="reset">Reset position</button></p>
+<script type="module">
+  import { defineStickerElements } from '../packages/stickers/dist/web-components.js';
+  const provider = document.querySelector('peel-sticker-provider');
+  provider.options = { touchHold: 0 };
+  defineStickerElements();
+  document.querySelector('#swap').onclick = () => {
+    const next = new Image(220);
+    next.src = '../site/public/stickers/hello.webp';
+    next.alt = 'Hello, my name is Patrick';
+    document.querySelector('picture img').replaceWith(next);
+  };
+  document.querySelector('#reset').onclick = () => provider.reset();
+</script>
+</html>

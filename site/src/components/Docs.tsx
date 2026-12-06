@@ -222,13 +222,13 @@ function Methods() {
     <>
       <Section id="reset" title={<code>reset(sticker?)</code>}>
         <p>Flies one sticker, or all of them, back home, and forgets where the visitor left them. Peel this one off, drop it somewhere, then press the button in the corner.</p>
-        <Demo code={engineAccess(format, 'engine.reset();')}>
+        <Demo code={engineAccess(format, 'reset')}>
           <Sticker src="/stickers/floppy.webp" width={130} alt="Floppy disk labelled cmd + S" />
         </Demo>
       </Section>
       <Section id="set-exploded" title={<code>setExploded(on)</code>}>
         <p>Tips every sticker on the page back and pulls its layers apart: artwork, stock, adhesive and shadow.</p>
-        <Demo code={engineAccess(format, `engine.setExploded(${exploded});`)} onReset={() => setExploded(false)}
+        <Demo code={engineAccess(format, 'setExploded', String(exploded))} onReset={() => setExploded(false)}
           controls={<Toggle label="Exploded" checked={exploded} onChange={setExploded} />}>
           <Sticker src="/stickers/seal.webp" width={150} alt="" />
         </Demo>
@@ -236,7 +236,7 @@ function Methods() {
       <Section id="mirror" title={<code>setMirrorSource(source, options?)</code>}>
         <p>The <code>mirror</code> finish reflects a built-in room. Pass a loaded image, canvas, bitmap or ready video to replace the reflection for every mirror sticker on the engine. Pass <code>null</code> to restore the room.</p>
         <p>Use a same-origin or CORS-readable source. The method returns <code>false</code> if it cannot upload the frame. For video, call it again as frames arrive; use <code>{'{ flipX: true }'}</code> for a mirrored camera view. Your app owns camera permissions, playback and stopping media tracks. Try it in the <a href="/lab/#webcam-mirror">webcam mirror lab</a>.</p>
-        <Demo code={engineAccess(format, `engine.setMirrorSource(${mirror === 'room' ? 'null' : 'canvas'});`)} onReset={() => setMirror('room')}
+        <Demo code={engineAccess(format, 'setMirrorSource', mirror === 'room' ? 'null' : 'canvas')} onReset={() => setMirror('room')}
           controls={<Choice label="Reflect" options={[['room', 'The built-in room'], ['canvas', 'A canvas']] as const} value={mirror} onChange={setMirror} />}>
           <Sticker src="/stickers/mirror-rim.svg" width={180} finish="mirror" cut="circle" border={0} alt="" />
         </Demo>
@@ -295,7 +295,7 @@ export function Docs() {
             </Section>
             <Section id="setup" title="Set up">
               <p>{format === 'js' ? 'Create one engine per document and share it between your stickers.' : 'Use one provider per document. It owns a shared canvas and draws every sticker nested inside it.'}</p>
-              <p>Serve images from the same origin, or use a server with CORS headers and set <code>{format === 'react' || format === 'svelte' ? 'crossOrigin="anonymous"' : 'crossorigin="anonymous"'}</code>.</p>
+              <p>Replace <code>/art/planet.png</code> with your own image. Serve it from the same origin, or use a server with CORS headers and set <code>{format === 'react' || format === 'svelte' ? 'crossOrigin="anonymous"' : 'crossorigin="anonymous"'}</code>.</p>
               <Code code={setupSnippet(format)} />
               {format === 'js' && <p><code>createStickerEngine()</code> returns <code>null</code> outside the browser, before <code>document.body</code> exists, or if WebGL2 cannot start. <code>mountSticker()</code> safely accepts <code>null</code>; otherwise, it waits for the image to load. Call each returned cleanup function before removing its image, then destroy the engine when the page unmounts.</p>}
               {format === 'elements' && <p>Put an ordinary <code>img</code> directly in each <code>peel-sticker</code>, or inside a <code>picture</code> for multiple image formats. Style a nested <code>img</code> with <code>display: block; width: 100%; height: auto</code> and <code>transform: rotate(var(--peel-rotation, 0deg))</code>. Registration is explicit, safe during server rendering, and safe to call more than once.</p>}

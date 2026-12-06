@@ -78,17 +78,51 @@ export function engineSnippet(format: Format, props: Props) {
 }
 
 /** Where the engine comes from in the reader's framework, for calling its methods. */
-export function engineAccess(format: Format, call: string) {
-  if (format === 'react') return `const engine = useStickers();\n\n${call.replaceAll('engine.', 'engine?.')}`;
+export function engineAccess(format: Format, method: 'reset' | 'setExploded' | 'setMirrorSource', arg = '') {
+  if (format === 'react') {
+    const hook = `import { useStickers } from '@patrick91/stickers/react';`;
+    if (method === 'reset') return `${hook}
+
+// Render inside StickerProvider.
+export function ResetButton() {
+  const engine = useStickers();
+  return <button type="button" onClick={() => engine?.reset()}>Reset stickers</button>;
+}`;
+    if (method === 'setExploded') return `import { useEffect } from 'react';
+${hook}
+
+// Inside StickerProvider: <ExplodedView exploded={${arg}} />
+export function ExplodedView({ exploded }: { exploded: boolean }) {
+  const engine = useStickers();
+  useEffect(() => {
+    engine?.setExploded(exploded);
+    return () => engine?.setExploded(false);
+  }, [engine, exploded]);
+  return null;
+}`;
+    return `import { useEffect } from 'react';
+${hook}
+
+// Inside StickerProvider: <MirrorReflection source={${arg}} />
+export function MirrorReflection({ source }: { source: HTMLCanvasElement | null }) {
+  const engine = useStickers();
+  useEffect(() => {
+    engine?.setMirrorSource(source);
+    return () => { engine?.setMirrorSource(null); };
+  }, [engine, source]);
+  return null;
+}`;
+  }
+  const call = `engine?.${method}(${arg})`;
   if (format === 'svelte') return `<script>
   import { useStickers } from '@patrick91/stickers/svelte';
   const engine = useStickers();
 </script>
 
 <!-- ${'$'}engine is null until the provider has mounted. -->
-<button onclick={() => ${call.replaceAll('engine.', '$engine?.').replace(/;$/, '')}}>…</button>`;
-  if (format === 'elements') return `const engine = document.querySelector('peel-sticker-provider').engine;\n\n${call.replaceAll('engine.', 'engine?.')}`;
-  return call.replaceAll('engine.', 'engine?.');
+<button onclick={() => $${call}}>…</button>`;
+  if (format === 'elements') return `const engine = document.querySelector('peel-sticker-provider').engine;\n\n${call};`;
+  return `${call};`;
 }
 
 /** The whole first example: install, provider, one sticker. */

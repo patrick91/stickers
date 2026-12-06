@@ -28,13 +28,12 @@ function numberAttribute(element: Element, name: string): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
-function mountSlot(host: HTMLElement, css: string): HTMLSlotElement {
+function mountSlot(host: HTMLElement, css: string) {
   const document = host.ownerDocument;
   const style = document.createElement('style');
   style.textContent = css;
   const slot = document.createElement('slot');
   host.attachShadow({ mode: 'open' }).append(style, slot);
-  return slot;
 }
 
 /** Register the two custom elements explicitly. Safe to import on the server and to call twice. */
@@ -73,15 +72,17 @@ export function defineStickerElements(): void {
 
       #dispose?: () => void;
       #queued = false;
-      // Only the artwork's own width counts; an svg's shapes have widths too.
+      #artwork: HTMLImageElement | SVGSVGElement | null = null;
       #observer = new MutationObserver(records => {
         const artwork = this.querySelector(ARTWORK);
-        if (records.some(record => record.target === artwork)) this.#schedule();
+        // Changing img inside the same picture doesn't fire slotchange. Edits *inside* the
+        // same svg, on the other hand, are handled by mountSticker without replacing the sticker.
+        if (artwork !== this.#artwork || records.some(r => r.type === 'attributes' && r.target === artwork)) this.#schedule();
       });
 
       constructor() {
         super();
-        const slot = mountSlot(this, `
+        mountSlot(this, `
           :host {
             display: inline-block;
             width: var(--peel-width, auto);
@@ -98,11 +99,10 @@ export function defineStickerElements(): void {
           }
           ::slotted(picture) { display: block; }
         `);
-        slot.addEventListener('slotchange', () => this.#schedule());
       }
 
       connectedCallback() {
-        this.#observer.observe(this, { subtree: true, attributes: true, attributeFilter: ['width'] });
+        this.#observer.observe(this, { subtree: true, childList: true, attributeFilter: ['width'] });
         this.#schedule();
       }
 
@@ -110,6 +110,7 @@ export function defineStickerElements(): void {
         this.#observer.disconnect();
         this.#dispose?.();
         this.#dispose = undefined;
+        this.#artwork = null;
       }
 
       attributeChangedCallback() {
@@ -128,7 +129,7 @@ export function defineStickerElements(): void {
       #mount() {
         this.#dispose?.();
         this.#dispose = undefined;
-        const artwork = this.querySelector<HTMLImageElement | SVGSVGElement>(ARTWORK);
+        const artwork = this.#artwork = this.querySelector<HTMLImageElement | SVGSVGElement>(ARTWORK);
         const widthAttr = artwork ? numberAttribute(artwork, 'width') : undefined;
         const width = widthAttr !== undefined && widthAttr > 0 ? widthAttr : undefined;
         if (width === undefined) this.style.removeProperty('--peel-width');

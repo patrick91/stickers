@@ -14,9 +14,11 @@
     "dev": "npm run build:package && npm run dev --workspace stickers-site",
     "check": "npm run build:package && npm run check --workspace @patrick91/stickers && npm run check --workspace stickers-site",
     "test": "npm run build:package && node --experimental-strip-types --test",
+    "test:browser": "npm run build:package && node --test browser-tests/interactions.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
+    "playwright": "^1.65.2",
     "typescript": "^5.9.3",
     "wrangler": "^4.47.0"
   }

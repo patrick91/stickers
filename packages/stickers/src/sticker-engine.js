@@ -971,7 +971,17 @@ export class StickerEngine {
   _wake() { if (!this._raf && this.ok) this._raf = requestAnimationFrame(this._tick); }
 
   hitTest(x, y, slop) {
-    for (let i = this.stickers.length - 1; i >= 0; i--) if (this.stickers[i].contains(x, y, slop)) return this.stickers[i];
+    for (let i = this.stickers.length - 1; i >= 0; i--) {
+      const s = this.stickers[i];
+      if (!s.contains(x, y, slop)) continue;
+      // All stickers share one layer. Ask the browser whether a control or dialog is above it,
+      // including on the first touch, when hover hasn't enabled the catcher yet.
+      const { style } = this.catcher, previous = style.pointerEvents;
+      if (previous !== 'auto') style.pointerEvents = 'auto';
+      const top = document.elementFromPoint(x - window.scrollX, y - window.scrollY);
+      if (previous !== 'auto') style.pointerEvents = previous;
+      return top === this.catcher ? s : null;
+    }
     return null;
   }
 

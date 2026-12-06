@@ -10,3 +10,5 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /laptops/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/social/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800

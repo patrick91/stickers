@@ -309,9 +309,21 @@ function placer(
   document.body.append(el);
   let at = rest;
   // Fingertips are at (93%, 51%) of the emoji, the transform's origin, so mirroring keeps them there.
+  const pose = (x: number, y: number, scale = 1) =>
+    `translate(${x - 0.93 * size}px, ${y - 0.51 * size}px) scale(${mirrored ? -scale : scale}, ${scale})`;
   const put = (x: number, y: number, scale = 1) => {
     at = { x, y };
-    el.style.transform = `translate(${x - 0.93 * size}px, ${y - 0.51 * size}px) scale(${mirrored ? -scale : scale}, ${scale})`;
+    el.style.transform = pose(x, y, scale);
+  };
+  // Once there's nothing left for it, it lifts off the lid and draws back the way its wrist points,
+  // fading as it goes.
+  let leaving: Animation | undefined;
+  const leave = () => {
+    const back = mirrored ? 1 : -1;
+    leaving = el.animate(
+      [{ transform: el.style.transform, opacity: el.style.opacity || 0 },
+        { transform: pose(at.x + back * size * 0.9, at.y - size * 0.5, 1.1), opacity: 0 }],
+      { duration: 450, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
   };
   put(rest.x, rest.y);
   // Near the sticker's top left (or right), however it's turned: in the envelope, on the part that shows.
@@ -330,13 +342,14 @@ function placer(
   return {
     /** Moves the hand; false once it has nothing left to do. */
     step(now: number) {
+      if (leaving) return false;
       begun ||= now;
       if (phase === 'wait' && now - begun < 1000 * delay / TUNE.speed) return true;
       // Each trip is a little quicker than the last.
       const q = Math.max(SPEEDUP_MIN, Math.pow(SPEEDUP, count)) / TUNE.speed;
       if (phase === 'wait') {
         job = ready.shift();
-        if (!job) return false;
+        if (!job) { leave(); return false; }
         phase = 'reach'; since = now; from = at;
         el.style.opacity = '1';
       }
@@ -358,8 +371,10 @@ function placer(
       return true;
     },
     remove(now = false) {
+      if (now) return el.remove();
+      if (leaving) return void leaving.finished.then(() => el.remove(), () => el.remove());
       el.style.opacity = '0';
-      if (now) el.remove(); else setTimeout(() => el.remove(), 250);
+      setTimeout(() => el.remove(), 250);
     },
   };
 }

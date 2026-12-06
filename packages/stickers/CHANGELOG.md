@@ -8,6 +8,8 @@
 - New `swing`, `swingStrength`, `swingSpring`, `swingDamping`, `swingSmoothing`, `catchUp`, `liftSpring` and `dropSpring` options set how a dragged sticker turns, reaches the pointer, rises and settles.
 - A sticker you drag stays exactly under the pointer, and swings with the pointer's speed, up to about 50°, settling back as the pointer stops. Before, it trailed the pointer on a spring, swung by up to about 23°, and stayed tilted where you dropped it.
 - A sticker that starts away from home, such as one `persist` puts back where it was left after a reload, no longer leaves a mark at its home. It leaves one again once `reset()` returns it there.
+- `persist` no longer forgets where stickers were left when they aren't on the page as another is moved, such as ones whose artwork is still loading. Before, moving or resetting any sticker saved only the stickers mounted at that moment.
+- An svg file without a `width` and `height`, which some browsers, such as Firefox, give no natural size, becomes a sticker at the size the page lays it out. Before, it stayed a flat image.
 
 ## 0.2.2
 

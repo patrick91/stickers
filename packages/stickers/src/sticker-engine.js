@@ -1186,8 +1186,13 @@ export class StickerEngine {
 
   _save() {
     if (!this.opts.persist) return;
-    const out = {};
-    for (const s of this.stickers) if (s.id) { const o = s.state === 'fly' ? [0, 0, 0] : s.offset; if (o[0] || o[1] || o[2]) out[s.id] = o; }
+    // Keep what is saved for stickers not on the page right now, such as ones still loading.
+    const out = Object.assign({}, this.saved);
+    for (const s of this.stickers) {
+      if (!s.id) continue;
+      const o = s.state === 'fly' ? [0, 0, 0] : s.offset;
+      if (o[0] || o[1] || o[2]) out[s.id] = o; else delete out[s.id];
+    }
     this.saved = out;
     try { localStorage.setItem(this.opts.persist, JSON.stringify(out)); } catch (_) {}
   }

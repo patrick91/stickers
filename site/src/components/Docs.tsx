@@ -291,7 +291,7 @@ export function Docs() {
                 <Code code={setupSnippet(format)} />
                 {format === 'js' && <p><code>createStickerEngine()</code> returns <code>null</code> outside the browser, before <code>document.body</code> exists, or if WebGL2 cannot start. <code>mountSticker()</code> safely accepts <code>null</code>; otherwise, it waits for the image to load. Call each returned cleanup function before removing its image, then destroy the engine when the page unmounts.</p>}
                 {format === 'elements' && <p>Put an ordinary <code>img</code> directly in each <code>peel-sticker</code>, or inside a <code>picture</code> for multiple image formats. Style a nested <code>img</code> with <code>display: block; width: 100%; height: auto</code> and <code>transform: rotate(var(--peel-rotation, 0deg))</code>. Registration is explicit, safe during server rendering, and safe to call more than once.</p>}
-                <p>The examples below assume this setup. See the <a href="https://github.com/patrick91/stickers/tree/main/packages/stickers#api-reference">full API reference</a> for all options, methods and exported types.</p>
+                <p>The examples below assume this setup. See the <a href="https://www.npmjs.com/package/@patrick91/stickers#api-reference">full API reference</a> for all options, methods and exported types.</p>
               </Section>
 
               <h2>Sticker options</h2>

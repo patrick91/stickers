@@ -160,8 +160,12 @@ function mountImage(
     if (shown.style.opacity === '0') shown.style.opacity = opacity;
   };
 
+  // An svg file without a width and height has no natural size in some browsers, such as Firefox; the
+  // engine then draws it at the size the page lays it out.
+  const ready = () => engine.ok && image.complete && !!(image.naturalWidth || image.width);
+
   const load = () => {
-    if (queued || !engine.ok || !image.complete || !image.naturalWidth) return;
+    if (queued || !ready()) return;
     queued = {
       element: shown,
       run: () => {
@@ -173,7 +177,7 @@ function mountImage(
   };
 
   const build = () => {
-    if (!engine.ok || !image.complete || !image.naturalWidth) return;
+    if (!ready()) return;
     try {
       if (sticker) {
         sticker.setImage(image);

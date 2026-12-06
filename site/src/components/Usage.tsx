@@ -17,7 +17,7 @@ export function Page() {
     <StickerProvider persist="my-stickers">
       <Sticker
         id="planet"
-        src="/stickers/planet.png"
+        src="/art/planet.png"
         width={150}
         alt="Ringed planet"
         finish="holo"
@@ -38,7 +38,7 @@ export function Page() {
 <StickerProvider persist="my-stickers">
   <Sticker
     id="planet"
-    src="/stickers/planet.png"
+    src="/art/planet.png"
     width={150}
     alt="Ringed planet"
     finish="holo"
@@ -57,7 +57,7 @@ export function Page() {
 
 <peel-sticker-provider persist="my-stickers">
   <peel-sticker sticker-id="planet" finish="holo">
-    <img src="/stickers/planet.png" width="150" alt="Ringed planet">
+    <img src="/art/planet.png" width="150" alt="Ringed planet">
   </peel-sticker>
 </peel-sticker-provider>`,
   },
@@ -66,7 +66,7 @@ export function Page() {
     name: 'Plain JavaScript',
     logo: `${P}/javascript-original.svg`,
     rotate: 3,
-    code: `<img id="planet" src="/stickers/planet.png" width="150" alt="Ringed planet">
+    code: `<img id="planet" src="/art/planet.png" width="150" alt="Ringed planet">
 
 <script type="module">
   import { createStickerEngine, mountSticker } from '@patrick91/stickers';

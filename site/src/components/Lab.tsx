@@ -34,7 +34,7 @@ export function Lab() {
             <p>Each sticker is an ordinary element in the layout. It scrolls with the text, wraps with it and scales with its box. One shared canvas draws every sticker on the page, so adding more costs almost nothing.</p>
             <p>Any image with a transparent background works. The white die-cut border, the bevel, the shadow and the hit area are all worked out from its alpha channel, which is why a logo like Strawberry's needs no preparation.</p>
           </div>
-          <div className="pile" aria-label="Sample stickers">
+          <div className="pile" role="group" aria-label="Sample stickers">
             <PeelSticker id="strawberry" src={`${STICKERS}/strawberry.svg`} width={170} height={203} rotate={7} border={0} alt="Strawberry GraphQL logo" className="pile-a" />
             <PeelSticker id="hello" src={`${STICKERS}/hello.webp`} width={200} height={133} rotate={-6} finish="matte" border={5} alt="Hello, my name is Patrick" className="pile-b" />
             <PeelSticker id="bolt" src={`${STICKERS}/bolt.webp`} width={84} height={140} rotate={11} alt="Lightning bolt" className="pile-c" />

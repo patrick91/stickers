@@ -16,12 +16,13 @@ export function useFrameworkChoice() {
   const [format, setFormat] = useState<Format>('react');
   // The page is rendered at build time with React, then switches once it knows the reader's choice.
   useEffect(() => {
-    const saved = localStorage.getItem(FRAMEWORK_KEY);
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(FRAMEWORK_KEY); } catch { /* storage blocked */ }
     if (FRAMEWORKS.some(({ id }) => id === saved)) setFormat(saved as Format);
   }, []);
   return [format, (next: Format) => {
     setFormat(next);
-    localStorage.setItem(FRAMEWORK_KEY, next);
+    try { localStorage.setItem(FRAMEWORK_KEY, next); } catch { /* storage blocked: remember it for this visit only */ }
   }] as const;
 }
 
@@ -96,10 +97,11 @@ export function Demo({ children, controls, code, hint, pose }: {
 
   useEffect(() => {
     if (!engine || !pose) return;
-    // Stickers join the engine once their artwork loads, so look until this one has.
-    let frame = requestAnimationFrame(function apply() {
+    // Stickers join the engine once their artwork loads, so look until this one has, or give up.
+    const until = performance.now() + 5000;
+    let frame = requestAnimationFrame(function apply(now) {
       const stickers = own();
-      if (!stickers.length) { frame = requestAnimationFrame(apply); return; }
+      if (!stickers.length) { if (now < until) frame = requestAnimationFrame(apply); return; }
       for (const sticker of stickers) sticker.pose = pose;
       engine.invalidate();
     });

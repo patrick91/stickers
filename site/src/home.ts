@@ -16,6 +16,7 @@ async function start() {
 
   const install = document.querySelector<HTMLElement>('.install')!;
   const copy = install.querySelector('button')!;
+  let restore: ReturnType<typeof setTimeout> | undefined;
   copy.addEventListener('click', async () => {
     const command = install.querySelector('code > span:last-child')!;
     try {
@@ -24,7 +25,10 @@ async function start() {
     } catch {
       // No clipboard access: select the command so the browser's copy works.
       window.getSelection()?.selectAllChildren(command);
+      copy.textContent = 'Selected';
     }
+    clearTimeout(restore);
+    restore = setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
   });
 
   defineStickerElements();

@@ -16,7 +16,8 @@
     && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.dataset.intro = '';
 
   // A theme picked with the switch; otherwise the system's.
-  const theme = localStorage.getItem('theme');
+  let theme = null;
+  try { theme = localStorage.getItem('theme'); } catch { /* storage blocked */ }
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => (root.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
@@ -34,7 +35,7 @@
     button.addEventListener('click', () => {
       const next = isDark() ? 'light' : 'dark';
       root.dataset.theme = next;
-      localStorage.setItem('theme', next);
+      try { localStorage.setItem('theme', next); } catch { /* storage blocked: this visit only */ }
       sync();
     });
     system.addEventListener('change', sync);

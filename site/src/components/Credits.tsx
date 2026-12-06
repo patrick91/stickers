@@ -38,7 +38,7 @@ export function Credits() {
         <ul className="credits-list" role="list">
           {CREDITS.map((c) => (
             <li key={c.src}>
-              <div className="credits-art"><Sticker src={c.src} width={110} alt="" /></div>
+              <div className="credits-art"><Sticker src={c.src} width={110} fillHoles={c.fillHoles} alt="" /></div>
               <span><b>{c.name}</b><small><a href={c.href}>{c.source}</a></small></span>
             </li>
           ))}

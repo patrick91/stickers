@@ -1,6 +1,7 @@
 // After `vite build`, fill each page's #root with its server-rendered HTML, so the text and
 // artwork are there before (or without) JavaScript. On the lab and the docs, src/render.tsx then hydrates it; the
-// home page needs no React in the browser (src/home.ts).
+// home page needs no React in the browser (src/home.ts). Then write the Markdown versions of the pages and
+// /llms.txt, for AI agents (src/markdown.ts).
 import { access, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
@@ -59,6 +60,9 @@ try {
     }
     await writeFile(file, out);
   }
+  const { agentFiles } = await vite.ssrLoadModule('/src/markdown.ts');
+  const files = agentFiles(await readFile(root + '../packages/stickers/README.md', 'utf8'));
+  for (const [path, text] of Object.entries(files)) await writeFile(root + 'dist/' + path, text);
 } finally {
   await vite.close();
 }

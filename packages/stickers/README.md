@@ -66,6 +66,8 @@ Registration is explicit, safe during server rendering, and safe to call more th
 
 To offer multiple image formats, wrap the `img` in a `picture`; the sticker uses whichever source the browser picks. The element's styles only reach direct children, so style a nested `img` with `display: block; width: 100%; height: auto` and `transform: rotate(var(--peel-rotation, 0deg))` to match `rotate` while the image is visible.
 
+In place of the `img`, a `peel-sticker` can hold an inline `svg`; see [Inline SVG](#inline-svg).
+
 The wrapper accepts `sticker-id`, `rotate`, `finish` (named finishes), `cut`, `border`, and the boolean `fill-holes` attribute. The provider accepts `persist` and reads its optional JavaScript `options` property when connected. Set `options` before calling `defineStickerElements()` for existing markup, or before inserting a new provider into the document. Call `provider.reset()` or `provider.setExploded(true)` to control the sheet.
 
 ### React
@@ -100,6 +102,20 @@ In a component beneath the provider, `useStickers()` returns its engine, or `nul
 
 Import `useStickers` from `@patrick91/stickers/svelte` inside a component beneath the provider. `const engine = useStickers()` gives you a readable store whose value is the engine or `null`. Call `$engine?.reset()` or `$engine?.setExploded(true)`. Stickers accept `class` and `style` for layout.
 
+## Inline SVG
+
+Every adapter, and `mountSticker()`, also takes an inline `svg` as the artwork in place of an image. The sticker redraws whenever the svg's markup changes.
+
+```tsx
+<Sticker id="badge" width={150} alt="Badge" rotate={-6}>
+  <svg viewBox="0 0 100 80">…</svg>
+</Sticker>
+```
+
+In Svelte, put the `svg` inside `<Sticker>` the same way. In Web Components, put it directly in `<peel-sticker>`, with a `width` attribute to set the sticker's width, as on an `img`. With `mountSticker()`, pass the `svg` element itself.
+
+The sticker is drawn from a copy of the svg loaded as an image, so it sees none of the page's CSS and can't load anything else. `currentColor` and the svg's size are taken from the page. Classes styled by the page's stylesheets, `<use>` references to elements outside the svg, and web fonts don't reach the sticker; put styles inside the svg, or as attributes, instead.
+
 ## Supply a mirror reflection
 
 The `mirror` finish reflects a built-in room by default. Supply a loaded image, canvas, bitmap, or ready video element to replace it for every mirror sticker on that engine:
@@ -120,7 +136,7 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 
 | Sticker option | Default | What it does |
 |---|---|---|
-| `width` | CSS or intrinsic image width | Artwork width in CSS pixels; also sets the texture resolution. In Web Components, set it on the inner `img`. |
+| `width` | CSS or intrinsic image width | Artwork width in CSS pixels; also sets the texture resolution. In Web Components, set it on the inner `img` or `svg`. |
 | `height` | From the image's aspect ratio | Set together with `width`, in the artwork's aspect ratio, to reserve space before the image loads. Width alone does not reserve its height. |
 | `alt` | `''` in React and Svelte | Accessible name. Use `alt=""` for decorative images, including ordinary HTML `img` elements. |
 | `rotate` | `0` | Initial rotation in degrees. Use `rotation` with `mountSticker()`. |
@@ -187,10 +203,10 @@ Creates the engine and the one canvas it draws every sticker on. Returns `null` 
 ### `mountSticker(engine, image, options?)`
 
 ```ts
-function mountSticker(engine: StickerEngine | null, image: HTMLImageElement, options?: StickerMountOptions): () => void;
+function mountSticker(engine: StickerEngine | null, image: HTMLImageElement | SVGSVGElement, options?: StickerMountOptions): () => void;
 ```
 
-Makes an `img` a sticker once it loads, and rebuilds it whenever the image loads new artwork. The image stays in the layout and the accessibility tree, and turns transparent while the canvas draws it. Returns a cleanup function that removes the sticker and shows the image again; call it before you remove the image. It does nothing when `engine` is `null`.
+Makes an `img` a sticker once it loads, and rebuilds it whenever the image loads new artwork. It also takes an inline `svg`, which it rebuilds whenever the svg's markup changes; see [Inline SVG](#inline-svg). The image stays in the layout and the accessibility tree, and turns transparent while the canvas draws it. Returns a cleanup function that removes the sticker and shows the image again; call it before you remove the image. It does nothing when `engine` is `null`.
 
 `options` are the [`add()` options](#add-options) without `image`. `width` defaults to the image's rendered width, and `anchor` to the image itself; pass `anchor: null` to place it with `x` and `y` instead. If the image fails to load, the sticker is removed and the `img` shown again. A cross-origin image served without CORS stays a plain image, and a warning is logged.
 
@@ -254,7 +270,7 @@ What `add()` returns and `engine.stickers` holds. Its type is exported as `Engin
 | `engine` property | The `StickerEngine`, or `null` before it connects and without WebGL2. |
 | `reset()`, `setExploded(on)` | As on the engine. |
 
-`<peel-sticker>` must be inside a provider, and holds one `img`, directly or in a `picture`. The `img`'s `width` attribute sets both the element's width and the texture size. Changing any of these attributes, or the image's `width`, rebuilds the sticker.
+`<peel-sticker>` must be inside a provider, and holds one `img`, directly or in a `picture`, or one inline `svg`. The `img`'s or `svg`'s `width` attribute sets both the element's width and the texture size. Changing any of these attributes, or the image's `width`, rebuilds the sticker.
 
 | Attribute | What it does |
 |---|---|
@@ -268,7 +284,7 @@ What `add()` returns and `engine.stickers` holds. Its type is exported as `Engin
 
 `<StickerProvider>` takes the engine options as props. It creates the engine after it mounts and destroys it when it unmounts.
 
-`<Sticker>` takes `src`, `width`, `height`, `alt`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, `crossOrigin`, `className`, and `style`. It renders a `span` around an `img`, which server rendering outputs as plain markup. Changing `src`, `width`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, or `crossOrigin` rebuilds the sticker.
+`<Sticker>` takes `src`, `width`, `height`, `alt`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, `crossOrigin`, `className`, and `style`. It renders a `span` around an `img`, which server rendering outputs as plain markup. In place of `src`, pass one inline `svg` as its child; `height` and `crossOrigin` don't apply to it. Changing `src`, `width`, `rotate`, `finish`, `cut`, `border`, `fillHoles`, `id`, or `crossOrigin` rebuilds the sticker.
 
 `useStickers()` returns the nearest provider's engine, or `null` during server rendering, before the provider mounts, and without WebGL2.
 

@@ -32,7 +32,7 @@ export interface StickerOptions {
   /** Width of the artwork in CSS px. Also decides the texture resolution. */
   width: number;
   /** Element whose centre is the sticker's home. Its rendered width sets the sticker's scale. */
-  anchor?: HTMLElement | null;
+  anchor?: Element | null;
   /** Home position in document px, when there is no anchor. */
   x?: number;
   y?: number;

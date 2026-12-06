@@ -42,7 +42,7 @@ export function createStickerEngine(options?: EngineOptions): StickerEngine | nu
 // on builds, the rest wait for the next task, and the page paints and answers input in between.
 // Each image stays visible until its sticker replaces it.
 const BUILD_BUDGET = 8;
-type Build = { image: HTMLImageElement; run: () => void };
+type Build = { element: Element; run: () => void };
 const builds: Build[] = [];
 let spent = 0;
 let channel: MessageChannel | undefined;
@@ -62,8 +62,8 @@ function run(build: Build) {
 // Artwork arrives in whatever order the network sends it. Build what is on screen first, then the
 // rest in the order it arrived.
 function next(): Build {
-  const i = builds.findIndex(({ image }) => {
-    const r = image.getBoundingClientRect();
+  const i = builds.findIndex(({ element }) => {
+    const r = element.getBoundingClientRect();
     return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
   });
   return builds.splice(Math.max(0, i), 1)[0];
@@ -84,19 +84,68 @@ function nextTask() {
 }
 
 /**
- * Register an ordinary image after it loads. It stays in the layout and accessibility tree,
- * but becomes transparent while the canvas draws it. Dispose before removing the artwork.
+ * Register an ordinary image, or an inline svg, after it loads. It stays in the layout and
+ * accessibility tree, but becomes transparent while the canvas draws it. Dispose before removing the artwork.
  */
 export function mountSticker(
   engine: StickerEngine | null,
-  image: HTMLImageElement,
+  artwork: HTMLImageElement | SVGSVGElement,
   options: StickerMountOptions = {},
 ): () => void {
   if (!engine?.ok) return () => {};
+  if (artwork.namespaceURI !== SVG_NS) return mountImage(engine, artwork as HTMLImageElement, artwork, options);
 
+  // The engine draws images, so an inline svg is drawn from a copy of itself in an image of its own,
+  // which a change to the svg's markup reloads.
+  const svg = artwork as SVGSVGElement;
+  const image = new Image();
+  const dispose = mountImage(engine, image, svg, options);
+  let src = '';
+  const update = () => {
+    const next = svgSource(svg);
+    if (next !== src) image.src = src = next;
+  };
+  // Mounting changes the svg's own opacity, which the copy leaves out, so that doesn't reload it.
+  const observer = new MutationObserver(update);
+  observer.observe(svg, { subtree: true, childList: true, attributes: true, characterData: true });
+  update();
+
+  return () => {
+    observer.disconnect();
+    dispose();
+  };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// An svg in an image sees none of the page's CSS, so the copy takes the size and text colour
+// (for currentColor) the svg has on the page, and none of the styles that place it there.
+function svgSource(svg: SVGSVGElement): string {
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  const style = getComputedStyle(svg);
+  const box = svg.viewBox.baseVal;
+  let width = parseFloat(style.width), height = parseFloat(style.height);
+  if (!(width > 0 && height > 0) && box?.width > 0 && box.height > 0) ({ width, height } = box);
+  if (width > 0 && height > 0) {
+    copy.setAttribute('width', String(width));
+    copy.setAttribute('height', String(height));
+  }
+  for (const name of ['width', 'height', 'transform', 'rotate', 'scale', 'translate', 'opacity']) copy.style.removeProperty(name);
+  copy.style.color = style.color;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+}
+
+// Draws image as a sticker each time it loads, in place of shown, which is the image itself or the
+// inline svg it was made from.
+function mountImage(
+  engine: StickerEngine,
+  image: HTMLImageElement,
+  shown: HTMLElement | SVGElement,
+  options: StickerMountOptions,
+): () => void {
   let sticker: Sticker | undefined;
   let queued: Build | undefined;
-  const opacity = image.style.opacity;
+  const opacity = shown.style.opacity;
   const cancel = () => {
     if (!queued) return;
     const i = builds.indexOf(queued);
@@ -108,13 +157,13 @@ export function mountSticker(
     if (!sticker) return;
     engine.remove(sticker);
     sticker = undefined;
-    if (image.style.opacity === '0') image.style.opacity = opacity;
+    if (shown.style.opacity === '0') shown.style.opacity = opacity;
   };
 
   const load = () => {
     if (queued || !engine.ok || !image.complete || !image.naturalWidth) return;
     queued = {
-      image,
+      element: shown,
       run: () => {
         queued = undefined;
         build();
@@ -133,14 +182,14 @@ export function mountSticker(
           ...options,
           image,
           width: options.width ?? (image.width || image.naturalWidth),
-          anchor: options.anchor === undefined ? image : options.anchor,
+          anchor: options.anchor === undefined ? shown : options.anchor,
         });
       }
-      image.style.opacity = '0';
+      shown.style.opacity = '0';
     } catch (error) {
       remove();
       // For example, a cross-origin image loaded without CORS.
-      console.warn('[stickers] could not mount artwork', image.currentSrc || image.src, error);
+      console.warn('[stickers] could not mount artwork', shown === image ? image.currentSrc || image.src : shown, error);
     }
   };
 

@@ -5,7 +5,11 @@ export interface StickerProviderProps extends EngineOptions {
   children?: Snippet;
 }
 
-export interface StickerProps extends StickerImageProps {
+export type StickerProps = Omit<StickerImageProps, 'src'> & {
   class?: string;
   style?: string;
-}
+} & (
+  | { src: string; children?: never }
+  /** In place of src, an inline svg element as the artwork. */
+  | { src?: never; children: Snippet }
+);

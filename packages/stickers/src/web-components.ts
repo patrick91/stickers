@@ -3,6 +3,8 @@ import type { EngineOptions, StickerCut, StickerEngine, StickerFinishName } from
 
 const PROVIDER_TAG = 'peel-sticker-provider';
 const STICKER_TAG = 'peel-sticker';
+// The artwork is an img, on its own or in a picture that offers it in other formats, or an inline svg.
+const ARTWORK = ':scope > img, :scope > picture > img, :scope > svg';
 
 export interface StickerProviderElement extends HTMLElement {
   /** Set before connecting the element. A persist attribute overrides options.persist. */
@@ -71,7 +73,11 @@ export function defineStickerElements(): void {
 
       #dispose?: () => void;
       #queued = false;
-      #observer = new MutationObserver(() => this.#schedule());
+      // Only the artwork's own width counts; an svg's shapes have widths too.
+      #observer = new MutationObserver(records => {
+        const artwork = this.querySelector(ARTWORK);
+        if (records.some(record => record.target === artwork)) this.#schedule();
+      });
 
       constructor() {
         super();
@@ -83,7 +89,7 @@ export function defineStickerElements(): void {
             line-height: 0;
             user-select: none;
           }
-          ::slotted(img) {
+          ::slotted(img), ::slotted(svg) {
             display: block;
             width: 100%;
             height: auto;
@@ -122,9 +128,8 @@ export function defineStickerElements(): void {
       #mount() {
         this.#dispose?.();
         this.#dispose = undefined;
-        // The artwork is the img, on its own or in a picture that offers it in other formats.
-        const image = this.querySelector<HTMLImageElement>(':scope > img, :scope > picture > img');
-        const widthAttr = image ? numberAttribute(image, 'width') : undefined;
+        const artwork = this.querySelector<HTMLImageElement | SVGSVGElement>(ARTWORK);
+        const widthAttr = artwork ? numberAttribute(artwork, 'width') : undefined;
         const width = widthAttr !== undefined && widthAttr > 0 ? widthAttr : undefined;
         if (width === undefined) this.style.removeProperty('--peel-width');
         else this.style.setProperty('--peel-width', `${width}px`);
@@ -132,11 +137,11 @@ export function defineStickerElements(): void {
         const rotation = numberAttribute(this, 'rotate') ?? 0;
         this.style.setProperty('--peel-rotation', `${rotation}deg`);
         const engine = this.closest(PROVIDER_TAG)?.engine ?? null;
-        if (!image || !engine) return;
+        if (!artwork || !engine) return;
 
         const cut = this.getAttribute('cut');
         const border = numberAttribute(this, 'border');
-        this.#dispose = mountSticker(engine, image, {
+        this.#dispose = mountSticker(engine, artwork, {
           anchor: this,
           width,
           rotation,

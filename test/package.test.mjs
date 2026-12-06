@@ -30,6 +30,16 @@ test('stickers render a labelled static image before WebGL boots', () => {
   assert.doesNotMatch(html, /<canvas|opacity:0/);
 });
 
+test('an inline svg sticker renders the svg, laid out like an image, before WebGL boots', () => {
+  const html = renderToStaticMarkup(
+    createElement(StickerProvider, null, createElement(Sticker, { alt: 'Test sticker', width: 120, rotate: 5 },
+      createElement('svg', { viewBox: '0 0 4 3', style: { color: 'red' } }, createElement('rect', { width: 4, height: 3 })))),
+  );
+  assert.match(html, /role="img" aria-label="Test sticker"/);
+  assert.match(html, /<svg viewBox="0 0 4 3" style="display:block;width:100%;height:auto;transform:rotate\(5deg\);pointer-events:none;color:red"><rect/);
+  assert.doesNotMatch(html, /<img/);
+});
+
 test('the engine is unavailable during server render', () => {
   function Probe() {
     assert.equal(useStickers(), null);

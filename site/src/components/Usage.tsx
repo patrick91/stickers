@@ -15,7 +15,7 @@ const EXAMPLES: { format: Format; name: string; logo: string; rotate: number; co
 export function Page() {
   return (
     <StickerProvider persist="my-stickers">
-      <PeelSticker
+      <Sticker
         id="planet"
         src="/stickers/planet.png"
         width={150}
@@ -36,7 +36,7 @@ export function Page() {
 </script>
 
 <StickerProvider persist="my-stickers">
-  <PeelSticker
+  <Sticker
     id="planet"
     src="/stickers/planet.png"
     width={150}

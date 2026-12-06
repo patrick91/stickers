@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useStickers } from '@patrick91/stickers/react';
-import type { EngineOptions, EngineSticker } from '@patrick91/stickers';
+import { createStickerEngine } from '@patrick91/stickers';
+import type { EngineOptions, EngineSticker, StickerEngine } from '@patrick91/stickers';
 import { CodeBlock } from '../CodeBlock';
 import { FRAMEWORKS, language } from '../../lib/docs-code';
 import type { Format } from '../../lib/sticker-code';
@@ -41,7 +42,7 @@ export function FrameworkPicker({ value, onChange }: { value: Format; onChange: 
   );
 }
 
-// The engine options the demos change. There is one engine on the page, so they change every sticker on it.
+// The engine options the demos change.
 export type DemoEngineOptions = Required<Pick<EngineOptions,
   'shadow' | 'residue' | 'hoverPeel' | 'touchHold' | 'detachAt' | 'liftHeight' | 'light' | 'shadowSlope' | 'gyroscope' | 'maxDpr'>>;
 
@@ -58,22 +59,40 @@ export const ENGINE_DEFAULTS: DemoEngineOptions = {
   maxDpr: 2,
 };
 
-type SetEngineOption = <K extends keyof DemoEngineOptions>(name: K, value: DemoEngineOptions[K]) => void;
-export const EngineOptionsContext = createContext<[DemoEngineOptions, SetEngineOption]>([ENGINE_DEFAULTS, () => {}]);
-export const useEngineOptions = () => useContext(EngineOptionsContext);
+/**
+ * An engine of its own for a demo that changes an engine option, so the option changes only that demo.
+ * Each engine holds a WebGL context and a canvas the width of the page, and browsers cap how many
+ * contexts a page keeps, so it lives only while target is within half a screen of the viewport.
+ * The option changes live, the way the docs tell readers to.
+ */
+export function useDemoEngine<K extends keyof DemoEngineOptions>(target: RefObject<Element | null>, name: K, value: DemoEngineOptions[K]) {
+  const [near, setNear] = useState(false);
+  const [engine, setEngine] = useState<StickerEngine | null>(null);
+  const latest = useRef(value);
+  latest.current = value;
 
-/** Copies the demo engine options onto the live engine, the way the docs tell readers to. */
-export function ApplyEngineOptions({ options }: { options: DemoEngineOptions }) {
-  const engine = useStickers();
   useEffect(() => {
-    if (!engine) return;
-    const dpr = engine.opts.maxDpr;
-    Object.assign(engine.opts, options);
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: '50% 0px' });
+    observer.observe(target.current!);
+    return () => observer.disconnect();
+  }, [target]);
+
+  useEffect(() => {
+    if (!near) return;
+    const created = createStickerEngine({ [name]: latest.current });
+    setEngine(created);
+    return () => { setEngine(null); created?.destroy(); };
+  }, [near, name]);
+
+  useEffect(() => {
+    if (!engine || engine.opts[name] === value) return;
+    Object.assign(engine.opts, { [name]: value });
     engine.invalidate();
     // maxDpr is read when the engine measures the page, which it does after a resize.
-    if (dpr !== options.maxDpr) window.dispatchEvent(new Event('resize'));
-  }, [engine, options]);
-  return null;
+    if (name === 'maxDpr') window.dispatchEvent(new Event('resize'));
+  }, [engine, name, value]);
+
+  return engine;
 }
 
 // The engine's undocumented demo hook: holds a sticker up, or peeled back short of coming off, while
@@ -81,15 +100,20 @@ export function ApplyEngineOptions({ options }: { options: DemoEngineOptions }) 
 export type Pose = { lift: true } | { peel: number };
 type DemoSticker = EngineSticker & { anchor: HTMLElement | null; pose: Pose | null };
 
-export function Demo({ children, controls, code, hint, pose }: {
+export function Demo({ children, controls, code, hint, pose, onReset, engine: ownEngine }: {
   children: ReactNode;
   controls?: ReactNode;
   code?: string;
   hint?: ReactNode;
   pose?: Pose;
+  /** Puts this demo's controls back to their starting values. */
+  onReset?: () => void;
+  /** The demo's own engine, from useDemoEngine, in place of the page's. */
+  engine?: StickerEngine | null;
 }) {
   const format = useFramework();
-  const engine = useStickers();
+  const page = useStickers();
+  const engine = ownEngine === undefined ? page : ownEngine;
   const stage = useRef<HTMLDivElement>(null);
   const label = FRAMEWORKS.find(({ id }) => id === format)!.label;
   // This demo's own stickers: the reset button leaves the rest of the page alone.
@@ -113,8 +137,9 @@ export function Demo({ children, controls, code, hint, pose }: {
     <div className="demo">
       <div className="demo-stage">
         <div className="demo-stickers" ref={stage}>{children}</div>
-        <button type="button" className="demo-reset" onClick={() => own().forEach(sticker => engine?.reset(sticker))} disabled={!engine}
-          aria-label="Put the stickers back" title="Put the stickers back">
+        <button type="button" className="demo-reset" disabled={!engine && !onReset}
+          onClick={() => { onReset?.(); own().forEach(sticker => engine?.reset(sticker)); }}
+          aria-label={onReset ? 'Reset this demo' : 'Put the stickers back'} title={onReset ? 'Reset this demo' : 'Put the stickers back'}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
         </button>
         {hint && <p className="demo-hint">{hint}</p>}

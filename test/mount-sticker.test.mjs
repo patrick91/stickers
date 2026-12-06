@@ -75,7 +75,10 @@ test('mountSticker spreads slow builds across tasks, on-screen artwork first, an
   assert.equal(images[1].style.opacity, '0.8');
   disposers[3]();
 
-  await new Promise(resolve => setTimeout(resolve, 100));
+  // Wait for the remaining builds rather than a fixed time, which a busy machine can overrun.
+  // Had the disposed images[3] stayed queued, it would build before images[1], being on screen.
+  const deadline = performance.now() + 5000;
+  while (added.length < 3 && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(added, [0, 2, 1]);
   assert.equal(images[1].style.opacity, '0');
   assert.equal(images[3].style.opacity, '0.8');

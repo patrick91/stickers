@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { StickerProvider, useStickers } from '@patrick91/stickers/react';
 import { DEFAULT_SETTINGS, stickerProps } from '../../lib/playground';
 import type { PeelOptions, Settings } from '../../lib/playground';
+import { SiteNav } from '../SiteNav';
 import { Controls } from './Controls';
 import type { OwnArtwork } from './Controls';
 import { Export } from './Export';
@@ -57,15 +58,17 @@ function Workbench() {
 
 export function StickerLab() {
   return (
-    <main className="page wb-page">
-      <header className="wb-intro">
-        <a className="wb-back" href="/">← Back to the demo</a>
-        <h1>Sticker lab</h1>
-      </header>
-      <noscript>Enable JavaScript to change settings. The default preview and code are shown below.</noscript>
-      <StickerProvider>
-        <Workbench />
-      </StickerProvider>
-    </main>
+    <>
+      <SiteNav current="/lab/" />
+      <main className="page wb-page">
+        <header className="wb-intro">
+          <h1>Sticker lab</h1>
+        </header>
+        <noscript>Enable JavaScript to change settings. The default preview and code are shown below.</noscript>
+        <StickerProvider>
+          <Workbench />
+        </StickerProvider>
+      </main>
+    </>
   );
 }

@@ -11,6 +11,7 @@ import {
   Range, Toggle, useEngineOptions, useFramework, useFrameworkChoice,
 } from './docs/ui';
 import type { DemoEngineOptions, Pose } from './docs/ui';
+import { SiteNav } from './SiteNav';
 
 // The docs page: every option with a live sticker to try it on, and its code in the framework the
 // reader picked at the top. One engine draws every sticker on the page, as the docs recommend.
@@ -269,9 +270,9 @@ export function Docs() {
       <EngineOptionsContext.Provider value={[engineOptions, setOption]}>
         <StickerProvider persist="stickers-docs">
           <ApplyEngineOptions options={engineOptions} />
+          <SiteNav current="/docs/" />
           <main className="page docs">
             <header className="docs-header">
-              <nav className="docs-nav"><a href="/">Stickers</a><a href="/lab/">Sticker lab</a></nav>
               <h1>Docs</h1>
               <p className="docs-lede">Add peelable stickers to your site. Choose an integration, try the live examples, and copy the code with your settings.</p>
               <FrameworkPicker value={format} onChange={setFormat} />

@@ -1,6 +1,7 @@
 import { MATERIALS } from '../lib/catalog';
 import { Laptop } from './Laptop';
 import { PeelSticker } from './PeelSticker';
+import { SiteNav } from './SiteNav';
 import { Usage } from './Usage';
 
 const STICKERS = '/stickers';
@@ -10,10 +11,7 @@ const INSTALL = 'npm install @patrick91/stickers';
 export function Lab() {
   return (
     <peel-sticker-provider style={{ display: 'contents' }}>
-      <nav className="site-nav" aria-label="Site">
-        <a href="/docs/">Docs</a>
-        <a href="/lab/">Sticker lab</a>
-      </nav>
+      <SiteNav current="/" />
       <main className="page">
         <header className="hero">
           <div className="hero-title">

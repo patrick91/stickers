@@ -311,9 +311,6 @@ section { display: grid; gap: 1.5rem; }
 .docs-header { grid-area: header; display: grid; gap: 1rem; justify-items: start; }
 .docs-header h1 { max-width: none; }
 .docs-lede { color: var(--ink-soft); max-width: 60ch; }
-.docs-nav { display: flex; gap: 1.5rem; font: 500 0.74rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.docs-nav a { color: var(--ink-soft); text-underline-offset: 0.2em; }
-.docs-nav a:hover { color: var(--ink); }
 
 .docs-frameworks { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0.5rem 0 0; }
 .docs-frameworks legend { float: left; width: 100%; margin-bottom: 0.5rem; font: 500 0.74rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
@@ -375,7 +372,7 @@ section { display: grid; gap: 1.5rem; }
 .demo-choice label:has(:checked) span { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
 .demo-toggle { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; min-height: 32px; }
 .demo-toggle input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
-:is(.docs-nav a, .docs-sidebar a, .docs-content a, .demo-reset):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.docs-sidebar a, .docs-content a, .demo-reset):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 860px) {
   .docs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "content"; }
@@ -383,7 +380,7 @@ section { display: grid; gap: 1.5rem; }
   .demo-range { grid-template-columns: 5.5rem minmax(0, 1fr) 3rem; gap: 0.6rem; }
 }
 
-/* The home page's header: links beside the theme switch, above the sticker canvas like it. */
+/* Every page's header (SiteNav.tsx): links beside the theme switch, above the sticker canvas like it. */
 .site-nav {
   position: fixed;
   z-index: 40;
@@ -406,7 +403,10 @@ section { display: grid; gap: 1.5rem; }
   font: 500 0.9rem/1 var(--font-body);
   text-decoration: none;
 }
+/* Home is an icon, round like the theme switch. */
+.site-nav a[aria-label] { width: 44px; padding: 0; }
 .site-nav a:hover { border-color: var(--ink-soft); }
+.site-nav a[aria-current="page"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
 .site-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Where the headline reaches the top corner, start it below the header. */
 @media (max-width: 720px) { .site-nav + .page { --page-top: calc(max(16px, env(safe-area-inset-top, 0px)) + 60px); } }
@@ -432,7 +432,7 @@ section { display: grid; gap: 1.5rem; }
 }
 .theme-switch:hover { border-color: var(--ink-soft); }
 .theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.theme-switch svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:is(.theme-switch, .site-nav) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .theme-switch .icon-moon path { fill: currentColor; stroke: none; }
 .theme-switch[aria-pressed="true"] .icon-moon, .theme-switch[aria-pressed="false"] .icon-sun { display: none; }
 

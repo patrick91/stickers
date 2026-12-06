@@ -1,12 +1,9 @@
 .wb-page {
   max-width: 72rem;
   gap: clamp(1.5rem, 4vw, 2.75rem);
-  padding-top: clamp(1rem, 3.8vw, 3rem);
 }
 .wb-intro { display: grid; justify-items: start; gap: 0.25rem; }
 .wb-intro h1 { max-width: none; }
-.wb-back { color: var(--ink-soft); font-weight: 600; text-underline-offset: 0.25em; padding-block: 0.6rem; }
-.wb-back:hover { color: var(--ink); }
 
 .wb-workspace {
   display: grid;

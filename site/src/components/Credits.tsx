@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Sticker, StickerProvider, useStickers } from '@patrick91/stickers/react';
 import { CREDITS } from '../lib/credits';
+import { SiteNav } from './SiteNav';
 
 // Heavier shadows in the dark theme, as on the home page: --shadow-strength in lab.css.
 function ThemeShadow() {
@@ -28,9 +29,9 @@ export function Credits() {
   return (
     <StickerProvider>
       <ThemeShadow />
+      <SiteNav current={null} />
       <main className="page credits">
         <header className="docs-header">
-          <nav className="docs-nav"><a href="/">Stickers</a><a href="/docs/">Docs</a><a href="/lab/">Sticker lab</a></nav>
           <h1>Sticker credits</h1>
           <p className="docs-lede">The stickers on the home page and in the docs that aren't drawn for this site, and where their artwork came from. They peel here too. The logos are trademarks of their owners and are shown to identify their projects.</p>
         </header>

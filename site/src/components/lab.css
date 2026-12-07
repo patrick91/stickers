@@ -403,7 +403,7 @@ section { display: grid; gap: 1.5rem; }
   font: 500 0.9rem/1 var(--font-body);
   text-decoration: none;
 }
-/* Home is an icon, round like the theme switch. */
+/* Home and GitHub are icons, round like the theme switch. */
 .site-nav a[aria-label] { width: 44px; padding: 0; }
 .site-nav a:hover { border-color: var(--ink-soft); }
 .site-nav a[aria-current="page"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
@@ -433,7 +433,7 @@ section { display: grid; gap: 1.5rem; }
 .theme-switch:hover { border-color: var(--ink-soft); }
 .theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :is(.theme-switch, .site-nav) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.theme-switch .icon-moon path { fill: currentColor; stroke: none; }
+:is(.theme-switch .icon-moon, .site-nav .icon-github) path { fill: currentColor; stroke: none; }
 .theme-switch[aria-pressed="true"] .icon-moon, .theme-switch[aria-pressed="false"] .icon-sun { display: none; }
 
 /* The intro: home.ts puts the lid's stickers on. data-intro (set in public/page.js) hides their

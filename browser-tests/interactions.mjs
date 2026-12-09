@@ -28,6 +28,8 @@ test('a foreground button receives mouse and touch; lowering it lets the sticker
   assert.equal(await button.textContent(), 'Swap artwork!!');
 
   const box = await button.boundingBox();
+  // The button sits over the sticker's middle, which only peels with peelFrom: 'anywhere'.
+  await page.evaluate(() => { document.querySelector('peel-sticker-provider').engine.opts.peelFrom = 'anywhere'; });
   await button.evaluate(b => { b.style.zIndex = '1'; });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -46,4 +48,75 @@ test('replacing the img inside a picture cleans up the old artwork and mounts th
   assert.equal(await page.evaluate(() => document.querySelector('peel-sticker-provider').engine.stickers.length), 1);
   await page.locator('picture img').evaluate(img => img.remove());
   await page.waitForFunction(() => !document.querySelector('peel-sticker-provider').engine.stickers.length);
+});
+
+const engineOf = 'document.querySelector("peel-sticker-provider").engine';
+const sticker = page => page.evaluate(() => {
+  const s = document.querySelector('peel-sticker-provider').engine.stickers[0];
+  return { x: s.x, y: s.y, state: s.state, offset: s.offset, w: s.w, h: s.h };
+});
+
+// Moves the mouse in small steps, a frame apart, as a hand would.
+async function drag(page, from, to, steps = 24) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(from.x + (to.x - from.x) * i / steps, from.y + (to.y - from.y) * i / steps);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  }
+}
+
+test('a sticker peels from near its edge, and its middle lets clicks through', async t => {
+  const page = await open(t);
+  const s = await sticker(page);
+  await page.locator('main').evaluate(m => { m.onclick = () => { m.dataset.clicked = 'yes'; }; });
+
+  await page.locator('#swap').evaluate(b => { b.hidden = true; });
+  await page.mouse.click(s.x, s.y);
+  assert.equal((await sticker(page)).state, 'idle');
+  assert.equal(await page.locator('main').getAttribute('data-clicked'), 'yes');
+
+  await page.mouse.move(s.x - s.w / 2 + 4, s.y);
+  await page.mouse.down();
+  assert.equal((await sticker(page)).state, 'peel');
+  await page.mouse.up();
+});
+
+test('a dropped sticker stays on the element it was dropped on as the page reflows', async t => {
+  const page = await open(t);
+  const s = await sticker(page);
+  const heading = await page.locator('h1').boundingBox();
+  const target = { x: heading.x + 120, y: heading.y + heading.height / 2 };
+
+  await drag(page, { x: s.x - s.w / 2 + 4, y: s.y }, { x: s.x + s.w, y: s.y });
+  assert.equal((await sticker(page)).state, 'held');
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(s.x + s.w + (target.x - s.x - s.w) * i / 12, s.y + (target.y - s.y) * i / 12);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  }
+  await page.mouse.up();
+
+  const dropped = await sticker(page);
+  assert.equal(dropped.state, 'idle');
+  assert.equal(dropped.offset.length, 6);
+  assert.equal(await page.evaluate(path => document.querySelector(path)?.localName, dropped.offset[3]), 'h1');
+
+  // The heading moves; the sticker's home doesn't.
+  await page.evaluate(() => { document.querySelector('h1').style.marginLeft = '150px'; });
+  await page.evaluate(`${engineOf}.invalidate()`);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  const moved = await sticker(page);
+  assert.ok(Math.abs(moved.y - dropped.y) < 1, `${moved.y} vs ${dropped.y}`);
+  assert.ok(moved.x > dropped.x + 30, `${moved.x} vs ${dropped.x}`);
+
+  // A new sticker given that offset, as persist does after a reload, lands at the same point.
+  const restored = await page.evaluate(async offset => {
+    const engine = document.querySelector('peel-sticker-provider').engine;
+    const first = engine.stickers[0];
+    const again = engine.add({ image: document.querySelector('picture img'), anchor: first.anchor, width: first.width, offset });
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return { x: again.x, y: again.y };
+  }, moved.offset);
+  assert.ok(Math.abs(restored.x - moved.x) < 1 && Math.abs(restored.y - moved.y) < 1, JSON.stringify([restored, moved]));
 });

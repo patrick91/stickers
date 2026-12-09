@@ -382,6 +382,19 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const INF = 1e20;
 
+// A selector that finds an element again after a reload: child positions up from the nearest id.
+function pathTo(el) {
+  const parts = [];
+  for (let n = el; n && n.parentElement; n = n.parentElement) {
+    if (n.id) { parts.unshift('#' + CSS.escape(n.id)); break; }
+    if (n === document.body) { parts.unshift('body'); break; }
+    parts.unshift(`:nth-child(${Array.prototype.indexOf.call(n.parentElement.children, n) + 1})`);
+  }
+  const path = parts.join('>');
+  return findPath(path) === el ? path : null;
+}
+function findPath(path) { try { return document.querySelector(path); } catch (_) { return null; } }
+
 // Felzenszwalb & Huttenlocher squared distance transform, one line at a time.
 function edt1d(grid, offset, stride, n, f, v, z) {
   // A line of one value comes out unchanged. Outside the artwork's box most lines are.
@@ -524,6 +537,12 @@ export class Sticker {
     this.ox = off[0] || 0; this.oy = off[1] || 0;          // where the visitor left it, relative to home
     this.rot = this.baseRot + (off[2] || 0) * Math.PI / 180;
     this.hx = def.x || 0; this.hy = def.y || 0;            // home: centre of the anchor element, document px
+    // Where a visitor dropped it, as a point inside the element it landed on, so it stays there as
+    // the page reflows. onPath finds that element again after a reload; ox, oy are the fallback.
+    this.onPath = typeof off[3] === 'string' ? off[3] : null;
+    this.onAt = this.onPath && Number.isFinite(off[4]) && Number.isFinite(off[5]) ? [off[4], off[5]] : null;
+    if (!this.onAt) this.onPath = null;
+    this.on = null;
     this.x = this.hx + this.ox; this.y = this.hy + this.oy;
     this.scale = 1;
     this.hidden = false;
@@ -551,8 +570,12 @@ export class Sticker {
     this.setImage(def.image);
   }
 
-  /** Offset from home as [dx, dy, extra rotation in degrees]. */
-  get offset() { return [Math.round(this.ox), Math.round(this.oy), Math.round((this.rot - this.baseRot) * 1800 / Math.PI) / 10]; }
+  /** Offset from home as [dx, dy, extra rotation in degrees], then, once dropped on the page, [element path, x, y] within that element. */
+  get offset() {
+    const o = [Math.round(this.ox), Math.round(this.oy), Math.round((this.rot - this.baseRot) * 1800 / Math.PI) / 10];
+    if (this.onPath) o.push(this.onPath, Math.round(this.onAt[0] * 1e4) / 1e4, Math.round(this.onAt[1] * 1e4) / 1e4);
+    return o;
+  }
 
   setImage(image) {
     const iw = image.naturalWidth || image.videoWidth || image.width, ih = image.naturalHeight || image.videoHeight || image.height;
@@ -701,6 +724,11 @@ export class Sticker {
     if (Math.abs(l[0]) > this.W / 2 + 12 || Math.abs(l[1]) > this.H / 2 + 12) return false;
     return this.sample(l[0], l[1])[0] <= (slop || 0);
   }
+  // Close enough to the die-cut edge to get a fingernail under it.
+  nearEdge(px, py, slop) {
+    const l = this.toLocal(px, py);
+    return this.sample(l[0], l[1])[0] >= -(Math.max(10, Math.min(this.w, this.h) * 0.25) + (slop || 0));
+  }
 }
 
 // ---------------------------------------------------------------- engine
@@ -721,6 +749,7 @@ const DEFAULTS = {
   liftSpring: 17,                  // how quickly a grabbed sticker rises to liftHeight, per second
   dropSpring: 25,                  // how quickly a dropped sticker settles back down, per second
   hoverPeel: true,                 // an edge lifts towards a hovering mouse
+  peelFrom: 'edge',                // 'edge': a peel starts near the edge, and the middle lets clicks through; 'anywhere'
   touchHold: 170,                  // ms a finger must rest on a sticker before it grabs (0 = at once, but then it blocks scrolling)
   zIndex: 30,
   overscan: 240,                   // px the canvas extends above and below the viewport
@@ -904,6 +933,7 @@ export class StickerEngine {
     for (const s of list) {
       if (this.active === s) this._release();
       s.marked = true;
+      s.on = s.onPath = s.onAt = null;
       if (this.reduced) { s.ox = 0; s.oy = 0; s.rot = s.baseRot; s.state = 'idle'; continue; }
       // Only stickers away from home take a turn, so one moved sticker on a full page leaves at once.
       if (!s.ox && !s.oy && s.rot === s.baseRot && s.state === 'idle') continue;
@@ -974,6 +1004,8 @@ export class StickerEngine {
     for (let i = this.stickers.length - 1; i >= 0; i--) {
       const s = this.stickers[i];
       if (!s.contains(x, y, slop)) continue;
+      // A sticker lying flat can't be peeled from its middle, and covers whatever is below it there.
+      if (this.opts.peelFrom !== 'anywhere' && !s.nearEdge(x, y, slop)) return null;
       // All stickers share one layer. Ask the browser whether a control or dialog is above it,
       // including on the first touch, when hover hasn't enabled the catcher yet.
       const { style } = this.catcher, previous = style.pointerEvents;
@@ -1182,9 +1214,9 @@ export class StickerEngine {
     this.pointerId = null;
     const moved = s.state === 'held';
     if (moved) {
-      // it stays where it was dropped, as an offset from its home in the layout
       s.x = clamp(s.x, 8, this.docW - 8); s.y = clamp(s.y, 8, this.docH - 8);
       s.ox = s.x - s.hx; s.oy = s.y - s.hy;
+      this._landOn(s);
     }
     s.state = 'idle'; s.rotV = 0; s.floor = 0;
     this._selectable(true);
@@ -1220,6 +1252,20 @@ export class StickerEngine {
 
   // ------------------------------------------------------------ simulation
 
+  // A dropped sticker sticks to the element under its centre, at the same point inside it, so a
+  // reflow carries it along. Inline boxes wrap and svg parts are drawings, so it's their nearest
+  // block. Off any element, or on the page itself, it keeps its offset from home.
+  _landOn(s) {
+    s.on = s.onPath = s.onAt = null;
+    const cx = s.x - window.scrollX, cy = s.y - window.scrollY;
+    let el = document.elementsFromPoint(cx, cy).find(e => e !== this.canvas && e !== this.catcher);
+    while (el && (el instanceof SVGElement || /^(inline|contents)$/.test(getComputedStyle(el).display))) el = el.parentElement;
+    if (!el || el === document.body || el === document.documentElement) return;
+    const path = pathTo(el), r = el.getBoundingClientRect();
+    if (!path || !r.width || !r.height) return;
+    s.on = el; s.onPath = path; s.onAt = [(cx - r.left) / r.width, (cy - r.top) / r.height];
+  }
+
   // Follow the anchor element: its centre is home, its width sets the scale.
   _sync(s, sx, sy) {
     if (s.anchor) {
@@ -1229,7 +1275,15 @@ export class StickerEngine {
       if (!s.hidden) { s.hx = r.left + r.width / 2 + sx; s.hy = r.top + r.height / 2 + sy; s.scale = r.width / s.width; }
       if (s.hx !== hx || s.hy !== hy || s.scale !== scale || s.hidden !== hidden) this._redraw = true;   // the layout moved it
     }
-    if (s.state === 'idle' || s.state === 'peel') { s.x = s.hx + s.ox; s.y = s.hy + s.oy; }
+    if (s.state !== 'idle' && s.state !== 'peel') return;
+    if (s.onPath && !s.on?.isConnected) s.on = findPath(s.onPath);
+    const r = s.on && s.on.getBoundingClientRect();
+    if (r && r.width) {
+      const x = r.left + s.onAt[0] * r.width + sx, y = r.top + s.onAt[1] * r.height + sy;
+      if (x !== s.x || y !== s.y) this._redraw = true;
+      s.ox = x - s.hx; s.oy = y - s.hy;
+    }
+    s.x = s.hx + s.ox; s.y = s.hy + s.oy;
   }
 
   _step(s, dt) {

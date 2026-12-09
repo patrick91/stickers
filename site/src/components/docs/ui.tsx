@@ -44,12 +44,13 @@ export function FrameworkPicker({ value, onChange }: { value: Format; onChange: 
 
 // The engine options the demos change.
 export type DemoEngineOptions = Required<Pick<EngineOptions,
-  'shadow' | 'residue' | 'hoverPeel' | 'touchHold' | 'detachAt' | 'liftHeight' | 'light' | 'shadowSlope' | 'gyroscope' | 'maxDpr'>>;
+  'shadow' | 'residue' | 'hoverPeel' | 'peelFrom' | 'touchHold' | 'detachAt' | 'liftHeight' | 'light' | 'shadowSlope' | 'gyroscope' | 'maxDpr'>>;
 
 export const ENGINE_DEFAULTS: DemoEngineOptions = {
   shadow: 0.55,
   residue: 1,
   hoverPeel: true,
+  peelFrom: 'edge',
   touchHold: 170,
   detachAt: 0.74,
   liftHeight: 15,

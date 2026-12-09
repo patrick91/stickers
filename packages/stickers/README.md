@@ -161,6 +161,7 @@ Use one engine or provider per document. Give it a stable `persist` key and give
 | `shadow` | `0.55` | Shadow opacity, 0 to 1. Raise it on dark pages. |
 | `touchHold` | `170` | Milliseconds a finger must rest on a sticker before it grabs, so swipes still scroll the page. `0` grabs at once but stops the page scrolling from a sticker. |
 | `hoverPeel` | `true` | Slightly lift a sticker edge under the mouse. |
+| `peelFrom` | `'edge'` | Where a peel can start. `'edge'`: near the die-cut edge, the way you'd lift a real sticker with a fingernail; clicks and taps in the middle reach what's under the sticker. A thin sticker, such as a line of text, is all edge. `'anywhere'`: any point on the sticker. |
 | `gyroscope` | `false` | Slide the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap. |
 | `detachAt` | `0.74` | How much of a sticker must be peeled, as a fraction of its length in the pull direction, before it comes off and follows the pointer. |
 | `liftHeight` | `15` | How high a held sticker floats, in pixels. It moves the shadow further out. |
@@ -242,7 +243,7 @@ Get it from `createStickerEngine()`, from `useStickers()` in React or Svelte, or
 | `rotation` | Degrees. |
 | `finish`, `cut`, `border`, `fillHoles` | As in [Common options](#common-options). |
 | `id` | Lets `persist` remember where the visitor left the sticker. Unique per engine. |
-| `offset` | `[dx, dy, degrees]` from home to start at. A position remembered under `id` takes its place. |
+| `offset` | `[dx, dy, degrees]` from home to start at. A position remembered under `id` takes its place. It can go on with where the sticker was dropped, as `Sticker`'s `offset` gives it. |
 | `paper`, `back` | RGB colours, 0 to 1, of the sticker's stock and of its adhesive side. |
 
 #### `Sticker`
@@ -254,7 +255,7 @@ What `add()` returns and `engine.stickers` holds. Its type is exported as `Engin
 | `id` | The `id` it was added with, or `null`. |
 | `state` | `'idle'`, `'peel'` while being peeled, `'held'` once off the page and following the pointer, or `'fly'` while returning home. |
 | `x`, `y` | Centre in document pixels. |
-| `offset` | `[dx, dy, degrees]` from home, which is what `persist` saves. |
+| `offset` | `[dx, dy, degrees]` from home, which is what `persist` saves. Once a visitor drops the sticker on an element, it goes on with that element's path and the point inside it, as fractions of its width and height: the sticker stays at that point as the page reflows, such as when the window is resized. The path counts child positions up from the element's nearest ancestor with an `id`, so give the main parts of the page ids to keep stickers in place across changes to the page. Off any element, or when the path no longer finds one after a reload, the sticker keeps its offset from home. |
 | `setImage(image)` | Replaces the artwork with another loaded image, keeping the sticker's place and settings. |
 
 ### Web Components

@@ -25,7 +25,7 @@ const NAV: [group: string, items: [id: string, label: string][]][] = [
   ['Getting started', [['install', 'Install'], ['setup', 'Set up']]],
   ['Sticker options', [['finish', 'finish'], ['cut', 'cut'], ['border', 'border'], ['fill-holes', 'fillHoles'], ['rotate', 'rotate'], ['width', 'width'], ['custom-finish', 'Custom finishes']]],
   ['Engine options', [
-    ['shadow', 'shadow'], ['residue', 'residue'], ['hover-peel', 'hoverPeel'], ['touch-hold', 'touchHold'], ['detach-at', 'detachAt'],
+    ['shadow', 'shadow'], ['residue', 'residue'], ['hover-peel', 'hoverPeel'], ['peel-from', 'peelFrom'], ['touch-hold', 'touchHold'], ['detach-at', 'detachAt'],
     ['lift-height', 'liftHeight'], ['light', 'light'], ['shadow-slope', 'shadowSlope'], ['gyroscope', 'gyroscope'], ['hdr', 'hdr'], ['max-dpr', 'maxDpr'],
     ['persist', 'persist'], ['z-index', 'zIndex, overscan'],
   ]],
@@ -347,6 +347,11 @@ export function Docs() {
               <p>Lifts the edge nearest a hovering mouse, to show the sticker can be peeled. Point at this one, then turn it off. Touch screens never hover, so it does nothing there.</p>
               <EngineOption name="hoverPeel" art="nextjs-original" control={(value, set) => <Toggle label="hoverPeel" checked={value} onChange={set} />} />
             </Option>
+            <Option id="peel-from" name="peelFrom" fallback="'edge'">
+              <p>Where a peel can start. With <code>'edge'</code>, a sticker lifts only from near its die-cut edge, the way you'd get a fingernail under a real one, and a click or tap in its middle reaches whatever is under it. A thin sticker, such as a line of text, is all edge. <code>'anywhere'</code> peels from any point you grab. Try the middle of this one both ways.</p>
+              <EngineOption name="peelFrom" art="graphql-plain"
+                control={(value, set) => <Choice label="peelFrom" options={[['edge', 'edge'], ['anywhere', 'anywhere']] as const} value={value} onChange={set} />} />
+            </Option>
             <Option id="touch-hold" name="touchHold" fallback="170">
               <p>Milliseconds a finger must rest on a sticker before it grabs, so swipes still scroll the page. <code>0</code> grabs at once, but then a swipe that starts on a sticker can't scroll.</p>
               <EngineOption name="touchHold" art="tailwindcss-original" hint="Try this one on a phone."
@@ -385,7 +390,7 @@ export function Docs() {
                 control={(value, set) => <Choice label="maxDpr" options={[[1, '1'], [1.5, '1.5'], [2, '2'], [3, '3']] as const} value={value} onChange={set} />} />
             </Option>
             <Option id="persist" name="persist" fallback="off">
-              <p>A <code>localStorage</code> key for remembering sticker positions. Give each sticker a stable, unique <code>id</code> (<code>sticker-id</code> in HTML), and use a different storage key for each independent layout. This page uses one: move the sticker below, then reload. <code>reset()</code> clears saved positions for the stickers it resets.</p>
+              <p>A <code>localStorage</code> key for remembering sticker positions. Give each sticker a stable, unique <code>id</code> (<code>sticker-id</code> in HTML), and use a different storage key for each independent layout. This page uses one: move the sticker below, then reload. A sticker stays on the element it was dropped on, at the same point inside it, as the page reflows, such as when the window is resized; ids on the main parts of the page help it find that element again after the page changes. <code>reset()</code> clears saved positions for the stickers it resets.</p>
               <Demo code={engineSnippet(format, [['persist', 'page-stickers']])}>
                 <Sticker id="persist-demo" src="/stickers/bolt.webp" width={110} alt="" />
               </Demo>

@@ -46,8 +46,11 @@ export interface StickerOptions {
   fillHoles?: boolean;
   /** Needed for `persist`: stickers with an id remember where the visitor left them. */
   id?: string;
-  /** Starting offset from home: [dx, dy, extra rotation in degrees]. */
-  offset?: [number, number, number?];
+  /**
+   * Starting offset from home: [dx, dy, extra rotation in degrees]. What `persist` saves adds where
+   * the sticker was dropped: the path to the element it landed on and the point inside it, 0..1.
+   */
+  offset?: [number, number, number?] | [number, number, number, string, number, number];
   /** RGB 0..1 of the vinyl and of the adhesive side. */
   paper?: [number, number, number];
   back?: [number, number, number];
@@ -82,6 +85,11 @@ export interface EngineOptions {
   dropSpring?: number;
   /** An edge lifts towards a hovering mouse. Default true. */
   hoverPeel?: boolean;
+  /**
+   * Where a peel can start. 'edge', the default: within reach of the die-cut edge, and pointer input
+   * in the middle reaches what's under the sticker, such as a link. 'anywhere': any point on it.
+   */
+  peelFrom?: 'edge' | 'anywhere';
   /** ms a finger must rest on a sticker before it grabs, so swipes still scroll. Default 170. */
   touchHold?: number;
   zIndex?: number;
@@ -106,8 +114,8 @@ export class Sticker {
   /** Centre in document px. */
   readonly x: number;
   readonly y: number;
-  /** Offset from home: [dx, dy, extra rotation in degrees]. */
-  readonly offset: [number, number, number];
+  /** Offset from home: [dx, dy, extra rotation in degrees], then where it was dropped, as in `offset` of add(). */
+  readonly offset: [number, number, number] | [number, number, number, string, number, number];
   setImage(image: StickerOptions['image']): void;
 }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A sticker lying flat peels only from near its edge, as a real one would, rather than folding half of itself back when grabbed in the middle. The middle lets clicks and taps through to what's under it and shows no grab cursor; a thin sticker, such as a line of text, is all edge. The new `peelFrom` option set to `'anywhere'` brings back the old behaviour.
+- A dropped sticker stays on the element it was dropped on, at the same point inside it, as the page reflows. Before, it kept a fixed offset from its home, so resizing the window, or a page with a different layout on a phone, left it somewhere unrelated. `persist` remembers the element, and positions saved by earlier versions still load as before.
+
 ## 0.3.0
 
 - Buttons and dialogs above a sticker receive pointer input instead of peeling the sticker behind them.

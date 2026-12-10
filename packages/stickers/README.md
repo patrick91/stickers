@@ -167,7 +167,7 @@ The page shows each sticker at home until the engine starts, so one a visitor le
 | `shadow` | `0.55` | Shadow opacity, 0 to 1. Raise it on dark pages. |
 | `touchHold` | `170` | Milliseconds a finger must rest on a sticker before it grabs, so swipes still scroll the page. `0` grabs at once but stops the page scrolling from a sticker. |
 | `hoverPeel` | `true` | Slightly lift a sticker edge under the mouse. |
-| `peelFrom` | `'edge'` | Where a peel can start. `'edge'`: near the die-cut edge, the way you'd lift a real sticker with a fingernail; clicks and taps in the middle reach what's under the sticker. A thin sticker, such as a line of text, is all edge. `'anywhere'`: any point on the sticker. |
+| `peelFrom` | `'edge'` | Where a peel can start. `'edge'`: near the die-cut edge, the way you'd lift a real sticker with a fingernail; clicks and taps in the middle reach what's under the sticker. A thin sticker, such as a line of text, is all edge. Wherever it starts, a click that doesn't move clicks the sticker's own element, so a sticker in a link follows it. `'anywhere'`: any point on the sticker. |
 | `gyroscope` | `false` | Slide the highlights as a phone or tablet tilts. iOS asks for motion permission on the first tap. |
 | `detachAt` | `0.74` | How much of a sticker must be peeled, as a fraction of its length in the pull direction, before it comes off and follows the pointer. |
 | `liftHeight` | `15` | How high a held sticker floats, in pixels. It moves the shadow further out. |

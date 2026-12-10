@@ -1176,6 +1176,7 @@ export class StickerEngine {
     const P = this.pointer;
     this.pointerId = pointerId;
     this.active = s;
+    this._press = { x: P.cx, y: P.cy, t: performance.now() };
     try { this.catcher.setPointerCapture(pointerId); } catch (_) {}
     s.floor = s.state === 'idle' ? s.tau : 0; s.floorNx = s.nx; s.floorNy = s.ny;
     s.state = 'peel'; s.fly = null; s.hint = null;
@@ -1205,7 +1206,26 @@ export class StickerEngine {
       // a tap: lift a corner for a moment to show the sticker can be peeled
       if (!cancelled && !this.reduced) { const l = p.s.toLocal(this.pointer.x, this.pointer.y); p.s.hint = { t: 0, lx: l[0], ly: l[1] }; this.invalidate(); }
     }
-    if (this.active && e.pointerId === this.pointerId) { this._eatClick = true; setTimeout(() => { this._eatClick = false; }, 60); this._release(); }
+    if (this.active && e.pointerId === this.pointerId) {
+      const s = this.active, tap = !cancelled && this._tapped(e);
+      this._release();
+      // A mouse press that comes straight back up is a click, not a peel. It goes to the element the
+      // sticker was made from, wherever the sticker now lies, so a sticker in a link still follows it.
+      // A sticker over something else keeps it from being clicked, as a real one would.
+      if (tap && s.anchor && s.anchor.isConnected) s.anchor.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
+        clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY,
+        ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey,
+      }));
+      // The browser's own click lands on the layer over the page: it isn't the sticker's.
+      this._eatClick = true; setTimeout(() => { this._eatClick = false; }, 60);
+    }
+  }
+
+  // A quick touch never grabs while touchHold is on, so a finger's tap reaches the page by itself.
+  _tapped(e) {
+    const p = this._press;
+    return !!p && e.pointerType !== 'touch' && performance.now() - p.t < 500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5;
   }
 
   _release() {

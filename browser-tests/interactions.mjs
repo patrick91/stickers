@@ -82,6 +82,39 @@ test('a sticker peels from near its edge, and its middle lets clicks through', a
   await page.mouse.up();
 });
 
+test('a click on a sticker clicks the element it came from, wherever it lies; a peel does not', async t => {
+  const page = await open(t);
+  await page.locator('#swap').evaluate(b => { b.hidden = true; });
+  // A sticker in a link should follow it: record the clicks that reach the sticker's element, and their keys.
+  await page.locator('peel-sticker').evaluate(el => {
+    el.dataset.clicks = '';
+    el.addEventListener('click', e => { el.dataset.clicks += e.metaKey ? 'M' : 'c'; });
+  });
+  const clicks = () => page.locator('peel-sticker').getAttribute('data-clicks');
+  const edgeOf = s => ({ x: s.x - s.w / 2 + 4, y: s.y });
+
+  const edge = edgeOf(await sticker(page));
+  await page.mouse.click(edge.x, edge.y);
+  await page.keyboard.down('Meta');
+  await page.mouse.click(edge.x, edge.y);
+  await page.keyboard.up('Meta');
+  assert.equal(await clicks(), 'cM');
+
+  const s = await sticker(page);
+  await drag(page, edge, { x: s.x + s.w, y: s.y });
+  assert.equal((await sticker(page)).state, 'held');
+  await page.mouse.move(s.x + s.w, s.y + 120);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('peel-sticker-provider').engine.stickers[0].state === 'idle');
+  assert.equal(await clicks(), 'cM');
+
+  const moved = edgeOf(await sticker(page));
+  assert.notEqual(moved.x, edge.x);
+  await page.mouse.click(moved.x, moved.y);
+  assert.equal(await clicks(), 'cMc');
+});
+
 test('a dropped sticker stays on the element it was dropped on as the page reflows', async t => {
   const page = await open(t);
   const s = await sticker(page);

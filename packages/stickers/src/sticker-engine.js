@@ -546,8 +546,8 @@ export class Sticker {
     this.x = this.hx + this.ox; this.y = this.hy + this.oy;
     this.scale = 1;
     this.hidden = false;
-    // It leaves a mark at home only once it has been stuck there: not when it starts somewhere else,
-    // such as where persist remembered it, until reset() sends it home.
+    // It leaves a mark at home only once it has been stuck there: not when the page starts it
+    // somewhere else, until reset() sends it home. See add() for one persist puts back.
     this.marked = !(this.ox || this.oy || off[2]);
     this.age = engine.reduced ? 1 : 0;
     this.seed = Math.random() * 50;
@@ -911,6 +911,10 @@ export class StickerEngine {
   add(def) {
     const saved = def.id && this.saved[def.id];
     const s = new Sticker(this, saved ? Object.assign({}, def, { offset: saved }) : def);
+    // A visitor peeled it from where the page stuck it, and persist put it back where they left it:
+    // its mark stays at home, unless the page itself started it somewhere else.
+    const placed = def.offset && (def.offset[0] || def.offset[1] || def.offset[2]);
+    if (saved && !placed) s.marked = true;
     s.ground = this._groundOf(s.anchor);
     this.stickers.push(s);
     this.invalidate();

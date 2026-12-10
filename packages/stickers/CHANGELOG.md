@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A sticker that `persist` puts back where a visitor left it leaves its mark at home again after a reload, where it was peeled from. Since 0.3.0 it left none until `reset()`, as if it had never been stuck there. A sticker the page itself starts away from home, with `offset`, still leaves none.
+
 ## 0.4.0
 
 - A mouse click on a sticker, a press that comes straight back up without moving, clicks the element the sticker was made from, wherever the sticker now lies, with the keys held for it. A sticker inside a link, such as a site's logo, follows the link even when the click lands near its edge, where it would start a peel. Before, the sticker swallowed the click. A sticker over something else still keeps that from being clicked.

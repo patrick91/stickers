@@ -153,3 +153,19 @@ test('a dropped sticker stays on the element it was dropped on as the page reflo
   }, moved.offset);
   assert.ok(Math.abs(restored.x - moved.x) < 1 && Math.abs(restored.y - moved.y) < 1, JSON.stringify([restored, moved]));
 });
+
+test('a sticker persist puts back still leaves its mark at home; one the page starts elsewhere does not', async t => {
+  const page = await open(t);
+  const marked = await page.evaluate(() => {
+    const engine = document.querySelector('peel-sticker-provider').engine;
+    const first = engine.stickers[0];
+    const def = { image: document.querySelector('picture img'), anchor: first.anchor, width: first.width };
+    engine.saved.moved = [80, 40, 6];
+    return {
+      restored: engine.add({ ...def, id: 'moved' }).marked,
+      placed: engine.add({ ...def, offset: [80, 40, 6] }).marked,
+      placedThenMoved: engine.add({ ...def, id: 'moved', offset: [20, 0, 0] }).marked,
+    };
+  });
+  assert.deepEqual(marked, { restored: true, placed: false, placedThenMoved: false });
+});

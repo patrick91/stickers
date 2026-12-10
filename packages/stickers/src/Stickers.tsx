@@ -85,6 +85,7 @@ export function Sticker({ src, children, width, height, alt = '', rotate = 0, fi
     <span
       ref={anchor}
       className={className}
+      data-sticker-id={id}
       role={alt ? 'img' : undefined}
       aria-label={alt || undefined}
       aria-hidden={alt ? undefined : true}

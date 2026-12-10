@@ -1,4 +1,5 @@
 import { StickerEngine } from './sticker-engine.js';
+import { showRestoringStickers } from './restore.js';
 import type { EngineOptions, Sticker, StickerOptions } from './sticker-engine.js';
 
 /** Shared artwork props for the framework adapters. */
@@ -34,6 +35,7 @@ export function createStickerEngine(options?: EngineOptions): StickerEngine | nu
   } catch (error) {
     console.warn('[stickers] could not initialize the WebGL renderer', error);
   }
+  showRestoringStickers();
   return null;
 }
 
@@ -192,6 +194,7 @@ function mountImage(
       shown.style.opacity = '0';
     } catch (error) {
       remove();
+      showRestoringStickers();
       // For example, a cross-origin image loaded without CORS.
       console.warn('[stickers] could not mount artwork', shown === image ? image.currentSrc || image.src : shown, error);
     }

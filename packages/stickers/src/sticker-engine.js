@@ -813,6 +813,8 @@ export class StickerEngine {
   }
 
   destroy() {
+    // Nothing will draw the stickers restoreStickersScript() hid, so the page shows them again.
+    document.getElementById('peel-stickers-restoring')?.remove();
     cancelAnimationFrame(this._raf);
     clearTimeout(this._holdTimer);
     for (const off of this._off) off();

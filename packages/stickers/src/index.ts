@@ -1,5 +1,6 @@
 export { StickerEngine } from './sticker-engine.js';
 export { createStickerEngine, mountSticker } from './mount-sticker.js';
+export { restoreStickersScript } from './restore.js';
 export type { StickerImageProps, StickerMountOptions } from './mount-sticker.js';
 export type {
   EngineOptions,

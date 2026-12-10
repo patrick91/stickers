@@ -134,6 +134,12 @@ The [webcam mirror lab](https://stickers.patrick.wtf/lab/#webcam-mirror) shows a
 
 Use one engine or provider per document. Give it a stable `persist` key and give each sticker a unique `id` if you want to remember positions. Provide artwork from the same origin or from a server that sends CORS headers (use `crossOrigin="anonymous"` on React/Svelte or `crossorigin="anonymous"` on a regular image).
 
+The page shows each sticker at home until the engine starts, so one a visitor left elsewhere appears there first and then jumps. To show it only where it was left, inline the script `restoreStickersScript(key)` returns in the page's `<head>`, with the same key as `persist`. It hides the stickers that key remembers before the first paint, and the engine draws them in place. React's and Svelte's `<Sticker>` mark themselves with their `id`, and `<peel-sticker>` with its `sticker-id`. Without WebGL, the page shows them at home again.
+
+```html
+<script>{restoreStickersScript('page-stickers')}</script>
+```
+
 | Sticker option | Default | What it does |
 |---|---|---|
 | `width` | CSS or intrinsic image width | Artwork width in CSS pixels; also sets the texture resolution. In Web Components, set it on the inner `img` or `svg`. |

@@ -18,12 +18,12 @@
 </script>
 
 {#if src !== undefined}
-  <span bind:this={anchor} class={className} {style} style:--sticker-width={width ? `${width}px` : undefined}>
+  <span bind:this={anchor} class={className} {style} data-sticker-id={id} style:--sticker-width={width ? `${width}px` : undefined}>
     <img bind:this={image} crossorigin={crossOrigin} {src} {alt} {width} {height} draggable="false" style:transform={`rotate(${rotate}deg)`} />
   </span>
 {:else}
   <!-- The span names the svg, as the img's alt would. -->
-  <span bind:this={anchor} class={className} {style} style:--sticker-width={width ? `${width}px` : undefined}
+  <span bind:this={anchor} class={className} {style} data-sticker-id={id} style:--sticker-width={width ? `${width}px` : undefined}
     style:--sticker-rotation={`${rotate}deg`} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true}>
     {@render children?.()}
   </span>

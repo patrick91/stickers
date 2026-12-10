@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - A mouse click on a sticker, a press that comes straight back up without moving, clicks the element the sticker was made from, wherever the sticker now lies, with the keys held for it. A sticker inside a link, such as a site's logo, follows the link even when the click lands near its edge, where it would start a peel. Before, the sticker swallowed the click. A sticker over something else still keeps that from being clicked.
 - New `restoreStickersScript(key)`, a script to inline in the page's head, so a sticker that `persist` puts back where it was left appears only there after a reload, rather than at home and then jumping. React's and Svelte's `<Sticker>` now render a `data-sticker-id` attribute for it.

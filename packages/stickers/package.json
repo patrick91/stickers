@@ -1,6 +1,6 @@
 {
   "name": "@patrick91/stickers",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Peelable WebGL stickers for plain JavaScript, Web Components, React, and Svelte.",
   "keywords": ["stickers", "peel", "drag", "webgl", "webgl2", "web-components", "custom-elements", "react", "svelte"],
   "license": "MIT",

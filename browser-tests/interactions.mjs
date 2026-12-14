@@ -56,6 +56,29 @@ const sticker = page => page.evaluate(() => {
   return { x: s.x, y: s.y, state: s.state, offset: s.offset, w: s.w, h: s.h };
 });
 
+test('a viewBox-only SVG still draws when the browser skips it on canvas', async t => {
+  const page = await open(t);
+  await page.evaluate(() => {
+    // Firefox 115 loads the SVG but reports no intrinsic size and draws no pixels.
+    const img = document.querySelector('picture img');
+    Object.defineProperties(img, { naturalWidth: { value: 0 }, naturalHeight: { value: 0 } });
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (source !== img) draw.call(this, source, ...args);
+    };
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><rect width="80" height="40" fill="red"/></svg>',
+    );
+  });
+  await page.waitForFunction(() => {
+    const s = document.querySelector('peel-sticker-provider').engine.stickers[0];
+    if (s?.h !== 110) return false;
+    const c = s.shape.canvas;
+    return c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] === 255;
+  }, null, { timeout: 5000 });
+  assert.equal(await page.locator('picture img').evaluate(img => img.style.opacity), '0');
+});
+
 // Moves the mouse in small steps, a frame apart, as a hand would.
 async function drag(page, from, to, steps = 24) {
   await page.mouse.move(from.x, from.y);

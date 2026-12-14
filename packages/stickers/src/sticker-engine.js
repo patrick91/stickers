@@ -596,7 +596,7 @@ export class Sticker {
       g.imageSmoothingQuality = 'high';
       g.drawImage(image, pad * ts, pad * ts, w * ts, h * ts);
       shape = { key, refs: 0, w, h, W, H, canvas: cv, texArt: null, texSdf: null };
-      this._buildShape(shape);
+      this._buildShape(shape, image);
       engine._upload(shape);
       if (key) engine._shapes.set(key, shape);
     }
@@ -614,7 +614,7 @@ export class Sticker {
   byTack(low, mid, high) { const t = this.tack; return t < 0.5 ? low + (mid - low) * t * 2 : mid + (high - mid) * (t - 0.5) * 2; }
 
   // Die-cut outline: grow the artwork's alpha by `border`, rounding inside corners too.
-  _buildShape(shape) {
+  _buildShape(shape, image) {
     const { canvas, w, h, W, H } = shape;
     // A borderless cut runs right along the artwork's edge, so it needs a finer outline than a bordered
     // one. A long, thin sticker gets as many cells as a 4:3 one, rather than a few rows of large ones.
@@ -630,6 +630,11 @@ export class Sticker {
     const n = gw * gh, cell = W / gw;
     const cov = new Float32Array(n);
     for (let i = 0; i < n; i++) cov[i] = px[i * 4 + 3] / 255;
+    // Firefox 115 silently skips SVGs without intrinsic dimensions. Check the pixels before a
+    // geometric cut replaces their alpha, so the loader can retry instead of caching a blank sticker.
+    if (image instanceof HTMLImageElement && !image.naturalWidth && !cov.some(alpha => alpha > 0)) {
+      throw new DOMException('Image without intrinsic dimensions drew no pixels', 'InvalidStateError');
+    }
     if (this.cut !== 'contour') {
       // cut to a plain shape that fills the artwork's box, whatever the artwork's own outline
       const rx = w / 2, ry = h / 2, corner = this.cut === 'rounded' ? Math.min(rx, ry) * 0.24 : 0;

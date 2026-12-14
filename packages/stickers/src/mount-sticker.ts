@@ -134,7 +134,27 @@ function svgSource(svg: SVGSVGElement): string {
   }
   for (const name of ['width', 'height', 'transform', 'rotate', 'scale', 'translate', 'opacity']) copy.style.removeProperty(name);
   copy.style.color = style.color;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  return svgUrl(copy);
+}
+
+function svgUrl(svg: Element): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+}
+
+// Only needed when drawImage skipped a loaded SVG. Size a private copy, leaving the responsive
+// image in the page alone. Keep the copy in an image context, never in the document.
+async function sizedSvg(image: HTMLImageElement, signal: AbortSignal) {
+  const response = await fetch(image.currentSrc || image.src, {
+    signal, credentials: image.crossOrigin === 'use-credentials' ? 'include' : 'same-origin',
+  });
+  const svg = new DOMParser().parseFromString(await response.text(), 'image/svg+xml').documentElement;
+  if (!response.ok || svg.namespaceURI !== SVG_NS || svg.localName !== 'svg') throw new Error('Could not load SVG');
+  svg.setAttribute('width', String(image.width));
+  svg.setAttribute('height', String(image.height));
+  const copy = new Image();
+  copy.src = svgUrl(svg);
+  await copy.decode();
+  return copy;
 }
 
 // Draws image as a sticker each time it loads, in place of shown, which is the image itself or the
@@ -147,8 +167,11 @@ function mountImage(
 ): () => void {
   let sticker: Sticker | undefined;
   let queued: Build | undefined;
+  let retry: AbortController | undefined;
   const opacity = shown.style.opacity;
   const cancel = () => {
+    retry?.abort();
+    retry = undefined;
     if (!queued) return;
     const i = builds.indexOf(queued);
     if (i >= 0) builds.splice(i, 1);
@@ -166,37 +189,51 @@ function mountImage(
   // engine then draws it at the size the page lays it out.
   const ready = () => engine.ok && image.complete && !!(image.naturalWidth || image.width);
 
-  const load = () => {
+  const enqueue = (source: HTMLImageElement) => {
     if (queued || !ready()) return;
     queued = {
       element: shown,
       run: () => {
         queued = undefined;
-        build();
+        build(source);
       },
     };
     schedule(queued);
   };
 
-  const build = () => {
+  const load = () => {
+    cancel();
+    enqueue(image);
+  };
+
+  const failed = (error: unknown) => {
+    remove();
+    showRestoringStickers();
+    console.warn('[stickers] could not mount artwork', shown === image ? image.currentSrc || image.src : shown, error);
+  };
+
+  const build = (source: HTMLImageElement) => {
     if (!ready()) return;
     try {
       if (sticker) {
-        sticker.setImage(image);
+        sticker.setImage(source);
       } else {
         sticker = engine.add({
           ...options,
-          image,
+          image: source,
           width: options.width ?? (image.width || image.naturalWidth),
           anchor: options.anchor === undefined ? shown : options.anchor,
         });
       }
       shown.style.opacity = '0';
     } catch (error) {
-      remove();
-      showRestoringStickers();
-      // For example, a cross-origin image loaded without CORS.
-      console.warn('[stickers] could not mount artwork', shown === image ? image.currentSrc || image.src : shown, error);
+      if (source !== image || image.naturalWidth || !(error instanceof DOMException) || error.name !== 'InvalidStateError') return failed(error);
+      retry = new AbortController();
+      const { signal } = retry;
+      sizedSvg(image, signal).then(
+        copy => { if (!signal.aborted) enqueue(copy); },
+        cause => { if (!signal.aborted) failed(cause); },
+      );
     }
   };
 

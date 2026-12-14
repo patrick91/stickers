@@ -517,6 +517,23 @@ FINISHES.vinyl = FINISHES.gloss;
 
 // ---------------------------------------------------------------- sticker
 
+// Firefox 162 fits a viewBox-only SVG into 300 × 150 before stretching it to the drawImage
+// destination. Test a known square once: transparent margins on real artwork can be intentional.
+let svgProbe;
+async function squeezesSvg() {
+  const image = new Image();
+  image.src = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>',
+  );
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 8;
+  const g = canvas.getContext('2d');
+  g.drawImage(image, 0, 0, 8, 8);
+  const row = g.getImageData(0, 4, 8, 1).data;
+  return !row[3] && row[4 * 4 + 3] > 0;
+}
+
 export class Sticker {
   constructor(engine, def) {
     this.engine = engine;
@@ -594,11 +611,33 @@ export class Sticker {
       cv.width = Math.round(W * ts); cv.height = Math.round(H * ts);
       const g = cv.getContext('2d');
       g.imageSmoothingQuality = 'high';
-      g.drawImage(image, pad * ts, pad * ts, w * ts, h * ts);
       shape = { key, refs: 0, w, h, W, H, canvas: cv, texArt: null, texSdf: null };
-      this._buildShape(shape, image);
-      engine._upload(shape);
+      const draw = source => {
+        g.drawImage(source, pad * ts, pad * ts, w * ts, h * ts);
+        this._buildShape(shape, source);
+        engine._upload(shape);
+      };
+      draw(image);
       if (key) engine._shapes.set(key, shape);
+      // Firefox reports a natural width of 300 and derives the height from the viewBox. A 2:1
+      // image already fits. ImageBitmap rasterizes at the requested size without a second fetch.
+      if (src && image.naturalWidth === 300 && ih !== 150 && typeof createImageBitmap === 'function') {
+        svgProbe ??= squeezesSvg().catch(() => false);
+        svgProbe.then(async squeezed => {
+          if (!squeezed || !shape.refs || !engine.ok || (image.currentSrc || image.src) !== src) return;
+          const bitmap = await createImageBitmap(image, {
+            resizeWidth: Math.max(1, Math.round(w * ts)), resizeHeight: Math.max(1, Math.round(h * ts)),
+          }).catch(() => null);
+          if (!bitmap) return;
+          try {
+            if (!shape.refs || !engine.ok) return;
+            g.clearRect(0, 0, cv.width, cv.height);
+            draw(bitmap);
+          } finally {
+            bitmap.close();
+          }
+        });
+      }
     }
     shape.refs++;
     if (this.shape) engine._unref(this.shape);

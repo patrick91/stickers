@@ -79,6 +79,36 @@ test('a viewBox-only SVG still draws when the browser skips it on canvas', async
   assert.equal(await page.locator('picture img').evaluate(img => img.style.opacity), '0');
 });
 
+test('an SVG fills its sticker and hit area when canvas squeezes it', async t => {
+  const page = await open(t);
+  await page.evaluate(async () => {
+    // Firefox 162 reports the square size but fits the SVG into a 2:1 viewport first.
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (source instanceof HTMLImageElement && source.src.startsWith('data:image/svg+xml')) {
+        args[0] += args[2] / 4;
+        args[2] /= 2;
+      }
+      draw.call(this, source, ...args);
+    };
+    // Give Chromium the intrinsic dimensions Firefox infers. Chromium's createImageBitmap
+    // otherwise returns a transparent bitmap for an SVG with only a viewBox.
+    const image = new Image();
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 40 40"><rect width="40" height="40"/></svg>',
+    );
+    await image.decode();
+    const engine = document.querySelector('peel-sticker-provider').engine;
+    engine.add({ image, width: 100, border: 0 });
+  });
+  await page.waitForFunction(() => {
+    const s = document.querySelector('peel-sticker-provider').engine.stickers[1];
+    const c = s.shape.canvas;
+    const pixel = c.getContext('2d').getImageData(c.width * 0.8, c.height / 2, 1, 1).data;
+    return pixel[3] === 255 && s.sample(40, 0)[0] < 0;
+  }, null, { timeout: 5000 });
+});
+
 // Moves the mouse in small steps, a frame apart, as a hand would.
 async function drag(page, from, to, steps = 24) {
   await page.mouse.move(from.x, from.y);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Fixed missing SVG stickers in Firefox 115. When the browser draws no pixels for an SVG without explicit dimensions, `mountSticker()` and the framework adapters retry with a copy sized to the image on the page. You can keep the original SVG unchanged.
+
 ## 0.4.1
 
 - A sticker that `persist` puts back where a visitor left it leaves its mark at home again after a reload, where it was peeled from. Since 0.3.0 it left none until `reset()`, as if it had never been stuck there. A sticker the page itself starts away from home, with `offset`, still leaves none.

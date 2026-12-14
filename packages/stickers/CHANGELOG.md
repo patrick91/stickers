@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Fixed squashed SVG stickers in Firefox 162. When the browser distorts SVGs without explicit dimensions, the engine redraws the artwork from the loaded image so the outline and hit area match its original proportions.
+
 ## 0.4.2
 
 - Fixed missing SVG stickers in Firefox 115. When the browser draws no pixels for an SVG without explicit dimensions, `mountSticker()` and the framework adapters retry with a copy sized to the image on the page. You can keep the original SVG unchanged.
